@@ -7,7 +7,7 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://craftd-backend-production.up.railway.app"
+        "EXPO_PUBLIC_API_URL": "https://craftd-backend.onrender.com"
       },
       "android": {
         "buildType": "apk"
@@ -16,7 +16,7 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://craftd-backend-production.up.railway.app"
+        "EXPO_PUBLIC_API_URL": "https://craftd-backend.onrender.com"
       },
       "android": {
         "buildType": "app-bundle"
