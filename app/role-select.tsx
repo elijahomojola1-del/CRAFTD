@@ -1,8 +1,12 @@
+import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { colors } from '../constants/theme';
+import { type Palette } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 
 export default function RoleSelectScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
 
   return (
@@ -28,7 +32,7 @@ export default function RoleSelectScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { getToken } from '../utils/tokenStorage';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useMemo } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -11,7 +11,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { colors } from '../constants/theme';
+import { type Palette } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { Alert } from '../utils/alert';
 import { apiRequest } from '../utils/api';
 import BackButton from '../components/BackButton';
@@ -37,15 +38,17 @@ interface Booking {
   locked: boolean;
 }
 
-const STATUS_COLORS: Record<string, string> = {
+const statusColors = (colors: Palette): Record<string, string> => ({
   pending: colors.primary,
   accepted: colors.success,
   declined: colors.danger,
   completed: colors.info,
   cancelled: colors.textMuted,
-};
+});
 
 export default function ReceivedBookingsScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -259,7 +262,7 @@ export default function ReceivedBookingsScreen() {
         <View
           style={[
             styles.statusBadge,
-            { backgroundColor: STATUS_COLORS[item.status] },
+            { backgroundColor: statusColors(colors)[item.status] },
           ]}
         >
           <Text style={styles.statusText}>{item.status.toUpperCase()}</Text>
@@ -478,7 +481,7 @@ export default function ReceivedBookingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

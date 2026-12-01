@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -8,7 +8,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { colors } from "../constants/theme";
+import { type Palette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 import { apiRequest } from "../utils/api";
 
 const REASONS = [
@@ -27,6 +28,8 @@ interface ReportModalProps {
 }
 
 export default function ReportModal({ visible, userId, userName, onClose }: ReportModalProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
@@ -139,7 +142,7 @@ export default function ReportModal({ visible, userId, userName, onClose }: Repo
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.6)",

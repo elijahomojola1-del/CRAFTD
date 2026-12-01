@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -9,12 +9,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { colors } from '../../constants/theme';
+import { type ColorScheme, type Palette } from '../../constants/theme';
+import { useTheme } from '../../hooks/useTheme';
 import BackButton from '../../components/BackButton';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { API_BASE_URL } from '../../config/api';
 import { Alert } from '../../utils/alert';
 import { apiRequest } from '../../utils/api';
+import { priceLabel } from '../../utils/price';
 
 interface Gig {
   id: number;
@@ -24,9 +26,13 @@ interface Gig {
   description: string;
   location: string;
   image: string | null;
+  starting_price?: number | null;
 }
 
 export default function GigDetailScreen() {
+  const { colors, scheme } = useTheme();
+  const paper = useMemo(() => paperColors(colors, scheme), [colors, scheme]);
+  const styles = useMemo(() => makeStyles(colors, paper), [colors, paper]);
   const { id, mine } = useLocalSearchParams<{ id: string; mine?: string }>();
   const router = useRouter();
   const isOwnGig = mine === "true";
@@ -99,7 +105,7 @@ export default function GigDetailScreen() {
         contentContainerStyle={[styles.content, isOwnGig && styles.contentNoButton]}
       >
         <View style={styles.header}>
-          <BackButton color="#8A5A00" />
+          <BackButton color={paper.back} />
         </View>
 
         {gig.image ? (
@@ -116,7 +122,7 @@ export default function GigDetailScreen() {
 
         <Text style={styles.title} accessibilityRole="header">{gig.title}</Text>
         <Text style={styles.category}>{gig.category}</Text>
-        <Text style={styles.price}>Price negotiable</Text>
+        <Text style={styles.price}>{priceLabel(gig.starting_price)}</Text>
 
         <Text style={styles.sectionLabel}>Description</Text>
         <Text style={styles.description}>{gig.description}</Text>
@@ -159,7 +165,7 @@ export default function GigDetailScreen() {
             disabled={deleting}
           >
             {deleting ? (
-              <ActivityIndicator color="#B3261E" size="small" />
+              <ActivityIndicator color={paper.danger} size="small" />
             ) : (
               <Text style={styles.deleteButtonText}>Delete</Text>
             )}
@@ -170,7 +176,14 @@ export default function GigDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+// This screen has always used a light "paper" page, even in dark mode, so dark
+// mode keeps those exact colours; light mode takes them from the light palette.
+const paperColors = (colors: Palette, scheme: ColorScheme) =>
+  scheme === 'dark'
+    ? { page: '#FAF7F2', heading: '#1C1C1E', secondary: '#5F5F63', body: '#333', placeholder: '#eee', danger: '#B3261E', back: '#8A5A00' }
+    : { page: colors.background, heading: colors.text, secondary: colors.textSecondary, body: colors.textSecondary, placeholder: colors.border, danger: colors.danger, back: colors.primary };
+
+const makeStyles = (colors: Palette, paper: ReturnType<typeof paperColors>) => StyleSheet.create({
   ownerActions: {
     flexDirection: 'row',
     gap: 12,
@@ -186,21 +199,21 @@ const styles = StyleSheet.create({
   },
   editButton: { backgroundColor: colors.primary },
   editButtonText: { fontSize: 15, fontWeight: '700', color: colors.onPrimary },
-  deleteButton: { borderWidth: 1, borderColor: '#B3261E' },
-  deleteButtonText: { fontSize: 15, fontWeight: '700', color: '#B3261E' },
+  deleteButton: { borderWidth: 1, borderColor: paper.danger },
+  deleteButtonText: { fontSize: 15, fontWeight: '700', color: paper.danger },
   container: {
     flex: 1,
-    backgroundColor: '#FAF7F2',
+    backgroundColor: paper.page,
   },
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FAF7F2',
+    backgroundColor: paper.page,
   },
   errorText: {
     fontSize: 16,
-    color: '#1C1C1E',
+    color: paper.heading,
   },
   content: {
     padding: 20,
@@ -217,7 +230,7 @@ const styles = StyleSheet.create({
     height: 220,
     borderRadius: 12,
     marginBottom: 16,
-    backgroundColor: '#eee',
+    backgroundColor: paper.placeholder,
   },
   imagePlaceholder: {
     justifyContent: 'center',
@@ -226,37 +239,37 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#1C1C1E',
+    color: paper.heading,
     marginBottom: 4,
   },
   category: {
     fontSize: 14,
-    color: '#5F5F63',
+    color: paper.secondary,
     marginBottom: 8,
     textTransform: 'capitalize',
   },
   price: {
     fontSize: 15,
     fontWeight: '500',
-    color: '#5F5F63',
+    color: paper.secondary,
     fontStyle: 'italic',
     marginBottom: 20,
   },
   sectionLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1C1C1E',
+    color: paper.heading,
     marginBottom: 6,
     marginTop: 12,
   },
   description: {
     fontSize: 15,
-    color: '#333',
+    color: paper.body,
     lineHeight: 22,
   },
   location: {
     fontSize: 15,
-    color: '#333',
+    color: paper.body,
   },
   bookButton: {
     backgroundColor: colors.primary,

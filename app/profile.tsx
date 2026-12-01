@@ -1,7 +1,7 @@
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useRouter } from "expo-router";
 import { getToken } from "../utils/tokenStorage";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useMemo } from "react";
 import {
   ActivityIndicator,
   Dimensions,
@@ -16,7 +16,8 @@ import {
   View,
 } from "react-native";
 import BackButton from "../components/BackButton";
-import { colors } from "../constants/theme";
+import { type Palette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 import { Alert } from "../utils/alert";
 import { appendImage } from "../utils/upload";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -33,6 +34,8 @@ const TILE_SIZE =
   (SCREEN_WIDTH - GRID_PADDING * 2 - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
 
 export default function ProfileScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState<any>(null);
@@ -499,7 +502,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",

@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,13 +12,16 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { colors } from '../../constants/theme';
+import { type Palette } from '../../constants/theme';
+import { useTheme } from '../../hooks/useTheme';
 import BackButton from '../../components/BackButton';
 import DateStrip from '../../components/DateStrip';
 import { Alert } from '../../utils/alert';
 import { apiRequest } from '../../utils/api';
 
 export default function BookingScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const { gigId, gigTitle } = useLocalSearchParams<{
     gigId: string;
@@ -114,7 +117,7 @@ export default function BookingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   errorText: { color: colors.danger, fontSize: 14, marginTop: 16 },
   safe: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, paddingTop: 12 },

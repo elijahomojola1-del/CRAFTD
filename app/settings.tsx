@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { clearToken } from "../utils/tokenStorage";
 import {
   Linking,
@@ -11,7 +11,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { colors } from "../constants/theme";
+import { type Palette } from "../constants/theme";
+import { useTheme, type ThemePreference } from "../hooks/useTheme";
 import BackButton from "../components/BackButton";
 import { BUSINESS } from "../config/business";
 import { Alert } from "../utils/alert";
@@ -25,6 +26,8 @@ interface SettingsRowProps {
 }
 
 function SettingsRow({ label, onPress, destructive, showChevron = true }: SettingsRowProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <TouchableOpacity accessibilityRole="button" style={styles.row} onPress={onPress}>
       <Text style={[styles.rowLabel, destructive && styles.rowLabelDestructive]}>
@@ -36,6 +39,8 @@ function SettingsRow({ label, onPress, destructive, showChevron = true }: Settin
 }
 
 function SettingsSection({ title, children }: { title: string; children: React.ReactNode }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -44,7 +49,45 @@ function SettingsSection({ title, children }: { title: string; children: React.R
   );
 }
 
+const APPEARANCE_OPTIONS: { value: ThemePreference; label: string; hint?: string }[] = [
+  { value: "system", label: "System", hint: "Match your phone's light or dark setting" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
+// Light / dark mode: one row per choice, with a tick on the selected one.
+function AppearanceOptions() {
+  const { colors, preference, setPreference } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Appearance">
+      {APPEARANCE_OPTIONS.map((option) => {
+        const selected = preference === option.value;
+        return (
+          <TouchableOpacity
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: selected, selected }}
+            accessibilityLabel={option.label}
+            accessibilityHint={option.hint}
+            style={styles.row}
+            onPress={() => setPreference(option.value)}
+          >
+            <View style={styles.switchText}>
+              <Text style={[styles.rowLabel, selected && styles.rowLabelSelected]}>{option.label}</Text>
+              {option.hint && <Text style={styles.rowHint}>{option.hint}</Text>}
+            </View>
+            {selected && <Text style={styles.check} aria-hidden>{"✓"}</Text>}
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function SettingsScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
 
   const handleLogout = () => {
@@ -122,6 +165,10 @@ export default function SettingsScreen() {
           </View>
         </SettingsSection>
 
+        <SettingsSection title="Appearance">
+          <AppearanceOptions />
+        </SettingsSection>
+
         {Platform.OS !== "web" && (
           <SettingsSection title="Notifications">
             <SettingsRow label="Notification Settings" onPress={() => Linking.openSettings()} />
@@ -158,7 +205,7 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",
@@ -202,4 +249,6 @@ const styles = StyleSheet.create({
   rowHint: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
   rowLabelDestructive: { color: colors.danger, fontWeight: "700" },
   chevron: { fontSize: 16, color: colors.textMuted },
+  rowLabelSelected: { fontWeight: "700" },
+  check: { fontSize: 17, fontWeight: "700", color: colors.primary },
 });

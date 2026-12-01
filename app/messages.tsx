@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useMemo } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { getToken } from "../utils/tokenStorage";
 import {
@@ -11,7 +11,8 @@ import {
   View,
 } from "react-native";
 import BackButton from "../components/BackButton";
-import { colors } from "../constants/theme";
+import { type Palette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 import { API_BASE_URL } from "../config/api";
 
 type Conversation = {
@@ -24,6 +25,8 @@ type Conversation = {
 };
 
 export default function MessagesScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,7 +133,7 @@ export default function MessagesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",

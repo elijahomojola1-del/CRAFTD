@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,10 +10,14 @@ import {
   View,
 } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors } from '../constants/theme';
+import { type Palette } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
+import AuthBackground from '../components/AuthBackground';
 import { apiRequest } from '../utils/api';
 
 export default function RegisterScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   // Set on the "How will you use CRAFTD?" screen; providers is the default.
   const { role } = useLocalSearchParams<{ role?: string }>();
@@ -66,6 +70,7 @@ export default function RegisterScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <AuthBackground />
       <Text style={styles.title} accessibilityRole="header">Create Account</Text>
 
       <TextInput
@@ -160,7 +165,7 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

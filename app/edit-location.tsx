@@ -10,11 +10,13 @@ import {
   View,
 } from 'react-native';
 import BackButton from '../components/BackButton';
-import { formStyles as styles } from '../constants/formStyles';
-import { colors } from '../constants/theme';
+import { useFormStyles } from '../constants/formStyles';
+import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../utils/api';
 
 export default function EditLocationScreen() {
+  const { colors } = useTheme();
+  const styles = useFormStyles();
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [loading, setLoading] = useState(true);

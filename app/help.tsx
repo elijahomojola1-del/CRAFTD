@@ -1,6 +1,6 @@
 import { ScrollView, Text, View } from 'react-native';
 import BackButton from '../components/BackButton';
-import { formStyles as styles } from '../constants/formStyles';
+import { useFormStyles } from '../constants/formStyles';
 
 const FAQ = [
   {
@@ -46,6 +46,7 @@ const FAQ = [
 ];
 
 export default function HelpScreen() {
+  const styles = useFormStyles();
   return (
     <View style={styles.safe}>
       <View style={styles.header}>

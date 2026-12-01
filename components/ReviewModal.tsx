@@ -1,5 +1,5 @@
 import { getToken } from "../utils/tokenStorage";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -9,7 +9,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { colors } from "../constants/theme";
+import { type Palette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 import { Alert } from "../utils/alert";
 import { API_BASE_URL } from "../config/api";
 
@@ -28,6 +29,8 @@ export default function ReviewModal({
   onClose,
   onSubmitted,
 }: ReviewModalProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -138,7 +141,7 @@ export default function ReviewModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.6)",

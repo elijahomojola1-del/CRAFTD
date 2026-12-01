@@ -1,6 +1,6 @@
 import { useRouter, useFocusEffect } from "expo-router";
 import { getToken } from "../utils/tokenStorage";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useMemo } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -11,11 +11,15 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { colors } from "../constants/theme";
+import { type Palette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 import BackButton from "../components/BackButton";
 import { API_BASE_URL } from "../config/api";
+import { priceLabel } from "../utils/price";
 
 export default function SkillsScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const [skills, setSkills] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,7 +116,7 @@ export default function SkillsScreen() {
               <View style={styles.cardInfo}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
                 <Text style={styles.cardLocation}>{item.location}</Text>
-                <Text style={styles.cardPrice}>Price negotiable</Text>
+                <Text style={styles.cardPrice}>{priceLabel(item.starting_price)}</Text>
               </View>
             </TouchableOpacity>
           )}
@@ -130,7 +134,7 @@ export default function SkillsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",

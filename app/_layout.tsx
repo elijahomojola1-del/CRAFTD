@@ -1,6 +1,10 @@
 import { Stack, usePathname, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
+import { ThemeProvider, useTheme } from "../hooks/useTheme";
 import { getToken } from "../utils/tokenStorage";
+import { rememberPendingRoute } from "../utils/pendingRoute";
 
 // Screens that can be seen without signing in.
 const PUBLIC_PATHS = ["/", "/login", "/register", "/role-select", "/forgot-password", "/terms"];
@@ -17,6 +21,7 @@ export default function RootLayout() {
     let cancelled = false;
     getToken().then((token) => {
       if (!token && !cancelled) {
+        rememberPendingRoute(pathname);
         router.replace("/login");
       }
     });
@@ -25,5 +30,25 @@ export default function RootLayout() {
     };
   }, [pathname, router]);
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <ThemeProvider>
+      <ThemedStack />
+    </ThemeProvider>
+  );
+}
+
+// The screens, the status bar and the window behind them all follow light/dark mode.
+function ThemedStack() {
+  const { colors, scheme } = useTheme();
+
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+  }, [colors.background]);
+
+  return (
+    <>
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
+    </>
+  );
 }

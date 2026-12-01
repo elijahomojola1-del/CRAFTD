@@ -1,9 +1,13 @@
+import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { colors } from '../constants/theme';
+import { type Palette } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 
 // The one back button used by every screen.
-export default function BackButton({ color = colors.primary }: { color?: string }) {
+export default function BackButton({ color }: { color?: string }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
 
   const goBack = () => {
@@ -23,12 +27,12 @@ export default function BackButton({ color = colors.primary }: { color?: string 
       onPress={goBack}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
     >
-      <Text style={[styles.text, { color }]}>{'< Back'}</Text>
+      <Text style={[styles.text, { color: color ?? colors.primary }]}>{'< Back'}</Text>
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   button: {
     paddingVertical: 8,
     paddingRight: 12,

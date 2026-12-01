@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { colors } from '../constants/theme';
+import { type Palette } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -21,6 +22,8 @@ interface DateStripProps {
 
 // A sideways-scrolling row of upcoming days to tap, starting from today.
 export default function DateStrip({ value, onChange, days = 60 }: DateStripProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const options = useMemo(() => {
     const today = new Date();
     return Array.from({ length: days }, (_, offset) => {
@@ -63,7 +66,7 @@ export default function DateStrip({ value, onChange, days = 60 }: DateStripProps
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   row: { gap: 8, paddingVertical: 2 },
   day: {
     width: 64,

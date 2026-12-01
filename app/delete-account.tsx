@@ -11,13 +11,15 @@ import {
   View,
 } from 'react-native';
 import BackButton from '../components/BackButton';
-import { formStyles as styles } from '../constants/formStyles';
-import { colors } from '../constants/theme';
+import { useFormStyles } from '../constants/formStyles';
+import { useTheme } from '../hooks/useTheme';
 import { Alert } from '../utils/alert';
 import { apiRequest } from '../utils/api';
 import { clearToken } from '../utils/tokenStorage';
 
 export default function DeleteAccountScreen() {
+  const { colors } = useTheme();
+  const styles = useFormStyles();
   const router = useRouter();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);

@@ -1,10 +1,12 @@
+import { useMemo } from "react";
 import {
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { colors } from "../constants/theme";
+import { type Palette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 import BackButton from "../components/BackButton";
 import { BUSINESS } from "../config/business";
 
@@ -173,6 +175,8 @@ const PRIVACY: PolicySection[] = [
 ];
 
 function PolicyBlock({ title, sections }: { title: string; sections: PolicySection[] }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.block}>
       <Text style={styles.blockTitle} accessibilityRole="header">
@@ -199,6 +203,8 @@ function PolicyBlock({ title, sections }: { title: string; sections: PolicySecti
 }
 
 export default function TermsScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.safe}>
       <View style={styles.header}>
@@ -232,7 +238,7 @@ export default function TermsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",

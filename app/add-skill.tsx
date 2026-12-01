@@ -1,7 +1,7 @@
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { getToken } from "../utils/tokenStorage";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -13,7 +13,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { colors } from "../constants/theme";
+import { type Palette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 import BackButton from "../components/BackButton";
 import { Alert } from "../utils/alert";
 import { apiErrorMessage, apiRequest } from "../utils/api";
@@ -35,11 +36,14 @@ const CATEGORIES = [
   { value: "events", label: "Events" },
   { value: "transport_errands", label: "Transport & Errands" },
   { value: "health_fitness", label: "Health & Fitness" },
+  { value: "other", label: "Other" },
 ];
 
 const MAX_GIGS = 3;
 
 export default function AddSkillScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   // With an id this screen edits that skill; without one it adds a new skill.
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -49,6 +53,8 @@ export default function AddSkillScreen() {
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<string | null>(null);
   const [location, setLocation] = useState("");
+  // Optional guide price in naira, digits only. Empty means "agreed in chat".
+  const [startingPrice, setStartingPrice] = useState("");
   // The photo already saved on the server, and a newly picked one (if any).
   const [existingImage, setExistingImage] = useState<string | null>(null);
   const [pickedImage, setPickedImage] = useState<string | null>(null);
@@ -69,6 +75,7 @@ export default function AddSkillScreen() {
           setTitle(result.data.title || "");
           setDescription(result.data.description || "");
           setCategory(result.data.category || null);
+          setStartingPrice(result.data.starting_price != null ? String(result.data.starting_price) : "");
           setLocation(result.data.location || "");
           setExistingImage(result.data.image || null);
         } else {
@@ -131,6 +138,8 @@ export default function AddSkillScreen() {
       formData.append("description", description.trim());
       formData.append("category", category);
       formData.append("location", location.trim());
+      // An empty value clears the price when editing.
+      formData.append("starting_price", startingPrice);
       if (pickedImage) {
         await appendImage(formData, "image", pickedImage, "skill.jpg");
       }
@@ -280,6 +289,23 @@ export default function AddSkillScreen() {
           maxLength={120}
         />
 
+        <Text style={styles.label}>Starting price (optional)</Text>
+        <View style={[styles.priceRow, limitReached && styles.inputDisabled]}>
+          <Text style={styles.pricePrefix}>₦</Text>
+          <TextInput
+            style={styles.priceInput}
+            placeholder="e.g. 15000"
+            accessibilityLabel="Starting price in naira, optional"
+            accessibilityHint="Leave empty to agree the price in chat"
+            placeholderTextColor={colors.textMuted}
+            keyboardType="number-pad"
+            value={startingPrice}
+            onChangeText={(t) => setStartingPrice(t.replace(/[^0-9]/g, "").slice(0, 9))}
+            editable={!limitReached}
+          />
+        </View>
+        <Text style={styles.priceHint}>Shown as &quot;Starting from&quot;. Leave empty to agree the price in chat.</Text>
+
         {error ? (
           <Text style={styles.errorText} accessibilityRole="alert">
             {error}
@@ -307,7 +333,7 @@ export default function AddSkillScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   container: { padding: 20, paddingBottom: 40 },
@@ -364,6 +390,16 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   inputDisabled: { opacity: 0.4 },
+  priceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    paddingLeft: 14,
+  },
+  pricePrefix: { color: colors.textSecondary, fontSize: 15, fontWeight: "600" },
+  priceInput: { flex: 1, paddingHorizontal: 8, paddingVertical: 12, color: colors.text, fontSize: 15 },
+  priceHint: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
   textArea: { height: 100, textAlignVertical: "top" },
   grid: {
     flexDirection: "row",

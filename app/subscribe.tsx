@@ -1,10 +1,11 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useMemo } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import BackButton from '../components/BackButton';
-import { formStyles } from '../constants/formStyles';
-import { colors } from '../constants/theme';
+import { useFormStyles } from '../constants/formStyles';
+import { type Palette } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../utils/api';
 import { readItem, removeItem, writeItem } from '../utils/tokenStorage';
 
@@ -40,6 +41,8 @@ const BENEFITS = [
 ];
 
 function AllowanceRow({ label, allowance }: { label: string; allowance: Allowance }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.allowanceRow}>
       <Text style={styles.allowanceLabel}>{label}</Text>
@@ -51,6 +54,9 @@ function AllowanceRow({ label, allowance }: { label: string; allowance: Allowanc
 }
 
 export default function SubscribeScreen() {
+  const { colors } = useTheme();
+  const formStyles = useFormStyles();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -262,7 +268,7 @@ export default function SubscribeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   loader: { marginTop: 40 },
   allowanceRow: {
     flexDirection: 'row',

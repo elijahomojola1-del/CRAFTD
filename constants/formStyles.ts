@@ -1,9 +1,11 @@
+import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
-import { colors } from './theme';
+import { useTheme } from '../hooks/useTheme';
+import type { Palette } from './theme';
 
 // Shared layout for the simple form and list screens (settings sub-pages,
 // password screens), so they all look the same.
-export const formStyles = StyleSheet.create({
+export const makeFormStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
@@ -57,3 +59,9 @@ export const formStyles = StyleSheet.create({
   cardBody: { fontSize: 14, lineHeight: 21, color: colors.textSecondary },
   empty: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 40 },
 });
+
+// The shared form styles in the current light/dark palette.
+export function useFormStyles() {
+  const { colors } = useTheme();
+  return useMemo(() => makeFormStyles(colors), [colors]);
+}

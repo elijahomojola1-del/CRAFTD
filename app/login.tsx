@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, useMemo } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,12 +9,17 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { colors } from '../constants/theme';
+import { type Palette } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
+import AuthBackground from '../components/AuthBackground';
 import { API_BASE_URL } from '../config/api';
 import { registerForPushNotificationsAsync } from '../utils/registerForPushNotifications';
 import { saveTokens } from '../utils/tokenStorage';
+import { takePendingRoute } from '../utils/pendingRoute';
 
 export default function LoginScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -61,7 +66,8 @@ export default function LoginScreen() {
         console.log('Push registration failed:', pushError);
       }
 
-      router.replace('/home');
+      // e.g. a provider profile someone opened from a shared link before signing in
+      router.replace((takePendingRoute() ?? '/home') as never);
     } catch (error) {
       setErrorMessage('Unable to connect to the server. Please try again.');
       console.log('Network error:', error);
@@ -73,6 +79,7 @@ export default function LoginScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
+      <AuthBackground />
       <Text style={styles.logo} accessibilityRole="header">CRAFTD</Text>
       <Text style={styles.subtitle}>Welcome back</Text>
 
@@ -143,7 +150,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,

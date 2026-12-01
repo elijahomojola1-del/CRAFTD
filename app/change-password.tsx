@@ -10,11 +10,13 @@ import {
   View,
 } from 'react-native';
 import BackButton from '../components/BackButton';
-import { formStyles as styles } from '../constants/formStyles';
-import { colors } from '../constants/theme';
+import { useFormStyles } from '../constants/formStyles';
+import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../utils/api';
 
 export default function ChangePasswordScreen() {
+  const { colors } = useTheme();
+  const styles = useFormStyles();
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [busy, setBusy] = useState(false);

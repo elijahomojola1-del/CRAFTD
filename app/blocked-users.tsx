@@ -1,9 +1,10 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useMemo } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import BackButton from '../components/BackButton';
-import { formStyles } from '../constants/formStyles';
-import { colors } from '../constants/theme';
+import { useFormStyles } from '../constants/formStyles';
+import { type Palette } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../utils/api';
 
 interface BlockedUser {
@@ -13,6 +14,9 @@ interface BlockedUser {
 }
 
 export default function BlockedUsersScreen() {
+  const { colors } = useTheme();
+  const formStyles = useFormStyles();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [blocks, setBlocks] = useState<BlockedUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -100,7 +104,7 @@ export default function BlockedUsersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   loader: { marginTop: 40 },
   row: {
     flexDirection: 'row',

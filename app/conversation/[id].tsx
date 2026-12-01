@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { getToken } from "../../utils/tokenStorage";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useMemo } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -13,7 +13,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { colors } from "../../constants/theme";
+import { type Palette, withAlpha } from "../../constants/theme";
+import { useTheme } from "../../hooks/useTheme";
 import BackButton from "../../components/BackButton";
 import { API_BASE_URL } from "../../config/api";
 
@@ -37,6 +38,8 @@ function formatTime(dateStr: string) {
 }
 
 export default function ConversationThreadScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const { id, otherUsername, otherUserId } = useLocalSearchParams<{
     id: string;
@@ -255,7 +258,7 @@ export default function ConversationThreadScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",
@@ -302,11 +305,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
     gap: 4,
   },
-  timeTextMine: { fontSize: 10, color: "rgba(28,28,30,0.85)" },
+  timeTextMine: { fontSize: 10, color: withAlpha(colors.onPrimary, 0.85) },
   timeTextTheirs: { fontSize: 10, color: colors.textMuted },
   readReceipt: {
     fontSize: 11,
-    color: "rgba(28,28,30,0.85)",
+    color: withAlpha(colors.onPrimary, 0.85),
     fontWeight: "700",
   },
   inputBar: {

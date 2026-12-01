@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { getToken } from "../../utils/tokenStorage";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useMemo } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -10,12 +10,15 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { colors } from "../../constants/theme";
+import { type Palette } from "../../constants/theme";
+import { useTheme } from "../../hooks/useTheme";
 import BackButton from "../../components/BackButton";
 import ReportModal from "../../components/ReportModal";
 import { Alert } from "../../utils/alert";
 import { apiRequest } from "../../utils/api";
 import { API_BASE_URL } from "../../config/api";
+import { priceLabel } from "../../utils/price";
+import { shareOnWhatsApp, siteUrl } from "../../utils/share";
 
 interface Gig {
   id: number;
@@ -24,6 +27,7 @@ interface Gig {
   category: string;
   price: string;
   image: string | null;
+  starting_price?: number | null;
 }
 
 interface PortfolioImage {
@@ -80,6 +84,8 @@ function decodeUserIdFromToken(token: string | null): number | null {
 }
 
 export default function ProviderDetailScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const [provider, setProvider] = useState<ProviderDetail | null>(null);
@@ -298,6 +304,24 @@ export default function ProviderDetailScreen() {
           </View>
 
           {provider.bio ? <Text style={styles.bio}>{provider.bio}</Text> : null}
+
+          {!provider.is_blocked && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={provider.is_me ? "Share my profile on WhatsApp" : `Share ${provider.username}'s profile on WhatsApp`}
+              style={styles.shareButton}
+              onPress={() => {
+                const services = provider.gigs.slice(0, 3).map((g) => g.title).join(", ");
+                const who = provider.is_me ? "Book me on CRAFTD" : `Check out ${provider.username} on CRAFTD`;
+                shareOnWhatsApp(`${who}${services ? `: ${services}` : ""}.
+${siteUrl(`/provider/${provider.id}`)}`);
+              }}
+            >
+              <Text style={styles.shareButtonText}>
+                {provider.is_me ? "Share my profile on WhatsApp" : "Share on WhatsApp"}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {provider.portfolio.length > 0 && (
@@ -340,7 +364,7 @@ export default function ProviderDetailScreen() {
                 <Text style={styles.gigDescription} numberOfLines={2}>
                   {gig.description}
                 </Text>
-                <Text style={styles.gigPrice}>Price negotiable</Text>
+                <Text style={styles.gigPrice}>{priceLabel(gig.starting_price)}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -377,7 +401,7 @@ export default function ProviderDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",
@@ -423,6 +447,16 @@ const styles = StyleSheet.create({
   rating: { fontSize: 15, fontWeight: "700", color: colors.primary },
   reviewCount: { fontSize: 13, color: colors.textMuted },
   bio: { fontSize: 14, color: colors.textSecondary, marginTop: 14, textAlign: "center", lineHeight: 20 },
+  shareButton: {
+    marginTop: 16,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    borderRadius: 22,
+    backgroundColor: colors.whatsapp,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shareButtonText: { color: colors.onPrimary, fontWeight: "700", fontSize: 14 },
   section: { marginBottom: 28 },
   sectionTitle: { fontSize: 16, fontWeight: "700", color: colors.text, marginBottom: 12 },
   portfolioImage: {

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { getToken } from "../utils/tokenStorage";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -10,7 +10,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { colors } from "../constants/theme";
+import { type Palette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 import BackButton from "../components/BackButton";
 import { API_BASE_URL } from "../config/api";
 
@@ -25,6 +26,8 @@ interface NearbyProvider {
 }
 
 export default function NearbyProvidersScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const [providers, setProviders] = useState<NearbyProvider[]>([]);
   const [loading, setLoading] = useState(true);
@@ -140,7 +143,7 @@ export default function NearbyProvidersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",

@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import BackButton from '../components/BackButton';
-import { colors } from '../constants/theme';
+import { type ColorScheme, type Palette } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 
 const CATEGORIES = [
   { name: 'Design', slug: 'design', icon: '🎨' },
@@ -19,9 +20,12 @@ const CATEGORIES = [
   { name: 'Events', slug: 'events', icon: '🎉' },
   { name: 'Transport & Errands', slug: 'transport_errands', icon: '🚚' },
   { name: 'Health & Fitness', slug: 'health_fitness', icon: '💪' },
+  { name: 'Other', slug: 'other', icon: '🧰' },
 ];
 
 export default function CategoriesScreen() {
+  const { colors, scheme } = useTheme();
+  const styles = useMemo(() => makeStyles(colors, scheme), [colors, scheme]);
   const router = useRouter();
   const [query, setQuery] = useState('');
 
@@ -71,8 +75,9 @@ export default function CategoriesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#141416' },
+// Dark mode keeps its slightly deeper page behind the tiles; light mode puts white tiles on the paper background.
+const makeStyles = (colors: Palette, scheme: ColorScheme) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: scheme === 'dark' ? '#141416' : colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -107,7 +112,7 @@ const styles = StyleSheet.create({
   },
   tile: {
     width: '48%',
-    backgroundColor: colors.background,
+    backgroundColor: scheme === 'dark' ? colors.background : colors.surface,
     borderRadius: 14,
     paddingVertical: 24,
     alignItems: 'center',

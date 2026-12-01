@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -12,9 +12,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { colors } from '../constants/theme';
+import { type Palette } from '../constants/theme';
+import { useTheme } from '../hooks/useTheme';
 import BackButton from '../components/BackButton';
 import { apiRequest } from '../utils/api';
+import { priceLabel } from '../utils/price';
 
 interface Gig {
   id: number;
@@ -29,9 +31,13 @@ interface Gig {
   is_active: boolean;
   provider_rating: number | null;
   provider_review_count: number;
+  provider_is_verified?: boolean;
+  starting_price?: number | null;
 }
 
 export default function GigsListScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { category, search: initialSearch } = useLocalSearchParams<{ category?: string; search?: string }>();
   const router = useRouter();
 
@@ -86,7 +92,12 @@ export default function GigsListScreen() {
 
       <View style={styles.cardBody}>
         <Text style={styles.gigTitle}>{item.title}</Text>
-        <Text style={styles.providerName}>{item.provider_username}</Text>
+        <View style={styles.providerRow}>
+          <Text style={styles.providerName}>{item.provider_username}</Text>
+          {item.provider_is_verified ? (
+            <Text style={styles.verified} accessibilityLabel="Verified provider">✓ Verified</Text>
+          ) : null}
+        </View>
 
         {item.provider_rating !== null && (
           <Text style={styles.rating}>
@@ -94,7 +105,7 @@ export default function GigsListScreen() {
           </Text>
         )}
 
-        <Text style={styles.price}>Price negotiable</Text>
+        <Text style={item.starting_price != null ? styles.priceSet : styles.price}>{priceLabel(item.starting_price)}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -161,7 +172,7 @@ export default function GigsListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
@@ -214,7 +225,10 @@ const styles = StyleSheet.create({
   },
   cardBody: { flex: 1, justifyContent: 'center' },
   gigTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 2 },
-  providerName: { fontSize: 13, color: colors.textMuted, marginBottom: 4 },
+  providerRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
+  providerName: { fontSize: 13, color: colors.textMuted },
+  verified: { fontSize: 11, fontWeight: '700', color: colors.success },
   rating: { fontSize: 12, color: colors.primary, fontWeight: '600', marginBottom: 4 },
   price: { fontSize: 13, fontWeight: '500', color: colors.textMuted, fontStyle: 'italic' },
+  priceSet: { fontSize: 13, fontWeight: '700', color: colors.text },
 });

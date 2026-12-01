@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { getToken } from "../utils/tokenStorage";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useMemo } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -13,22 +13,23 @@ import {
   View,
 } from "react-native";
 import BackButton from "../components/BackButton";
-import { colors } from "../constants/theme";
+import { type Palette } from "../constants/theme";
+import { useTheme } from "../hooks/useTheme";
 import { Alert } from "../utils/alert";
 import ReviewModal from "../components/ReviewModal";
 import { API_BASE_URL } from "../config/api";
 
-const STATUS_COLORS: Record<string, string> = {
+const statusColors = (colors: Palette): Record<string, string> => ({
   pending: colors.primary,
   accepted: colors.success,
   declined: colors.danger,
   completed: colors.info,
   cancelled: colors.textMuted,
-};
-
-const GOLD = colors.primary;
+});
 
 export default function MyBookingsScreen() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -267,7 +268,7 @@ export default function MyBookingsScreen() {
 
       {loading ? (
         <View style={styles.emptyState}>
-          <ActivityIndicator color={GOLD} size="large" />
+          <ActivityIndicator color={colors.primary} size="large" />
         </View>
       ) : loadError ? (
         <View style={styles.emptyState}>
@@ -330,7 +331,7 @@ export default function MyBookingsScreen() {
                 <View
                   style={[
                     styles.statusBadge,
-                    { backgroundColor: STATUS_COLORS[item.status] || colors.textMuted },
+                    { backgroundColor: statusColors(colors)[item.status] || colors.textMuted },
                   ]}
                 >
                   <Text style={styles.statusText}>
@@ -463,7 +464,7 @@ export default function MyBookingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: "row",
@@ -472,7 +473,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
   },
-  backText: { color: GOLD, fontSize: 15, fontWeight: "600" },
+  backText: { color: colors.primary, fontSize: 15, fontWeight: "600" },
   title: { fontSize: 18, fontWeight: "700", color: colors.text },
   emptyState: {
     flex: 1,
@@ -496,13 +497,13 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     overflow: "hidden",
     borderLeftWidth: 3,
-    borderLeftColor: GOLD,
+    borderLeftColor: colors.primary,
   },
   cardImage: { width: 90, height: 90 },
   cardImagePlaceholder: { backgroundColor: colors.border },
   cardInfo: { flex: 1, padding: 12, justifyContent: "center" },
   cardTitle: { color: colors.text, fontSize: 17, fontWeight: "600" },
-  cardProvider: { color: GOLD, fontSize: 14, fontWeight: "600" },
+  cardProvider: { color: colors.primary, fontSize: 14, fontWeight: "600" },
   cardDate: { color: colors.textMuted, fontSize: 13, marginTop: 2, fontWeight: "600" },
   cardMessage: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
   statusBadge: {
@@ -540,7 +541,7 @@ const styles = StyleSheet.create({
   },
   cancelButtonText: { color: colors.danger, fontWeight: "700", fontSize: 13 },
   reviewButton: {
-    backgroundColor: GOLD,
+    backgroundColor: colors.primary,
   },
   reviewButtonText: { color: colors.onPrimary, fontWeight: "700", fontSize: 13 },
   deleteReviewButton: {
@@ -558,15 +559,15 @@ const styles = StyleSheet.create({
   callButton: {
     backgroundColor: "transparent",
     borderWidth: 1,
-    borderColor: GOLD,
+    borderColor: colors.primary,
   },
-  callButtonText: { color: GOLD, fontWeight: "700", fontSize: 13 },
+  callButtonText: { color: colors.primary, fontWeight: "700", fontSize: 13 },
   whatsappButton: {
     backgroundColor: colors.whatsapp,
   },
   whatsappButtonText: { color: colors.onPrimary, fontWeight: "700", fontSize: 13 },
   messageButton: {
-    backgroundColor: GOLD,
+    backgroundColor: colors.primary,
   },
   messageButtonText: { color: colors.onPrimary, fontWeight: "700", fontSize: 13 },
 });
