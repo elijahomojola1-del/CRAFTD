@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useRef, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
@@ -26,9 +27,23 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  // The server sleeps when nobody has used it for a while and takes close to a
+  // minute to wake. Saying so beats a button that looks broken.
+  const [waking, setWaking] = useState(false);
   const passwordRef = useRef<TextInput>(null);
 
+  useEffect(() => {
+    if (!busy) { setWaking(false); return; }
+    const timer = setTimeout(() => setWaking(true), 4000);
+    return () => clearTimeout(timer);
+  }, [busy]);
+
   const handleLogin = async () => {
+    // Without this, tapping the button again sends a second sign-in.
+    if (busy) return;
+    setErrorMessage('');
+    setBusy(true);
     try {
 
       const response = await fetchWithTimeout(`${API_BASE_URL}/api/token/`, {
@@ -70,8 +85,14 @@ export default function LoginScreen() {
       // e.g. a provider profile someone opened from a shared link before signing in
       router.replace((takePendingRoute() ?? '/home') as never);
     } catch (error) {
-      setErrorMessage('Unable to connect to the server. Please try again.');
+      setErrorMessage(
+        (error as { name?: string })?.name === 'AbortError'
+          ? 'The server took too long to answer. Please try again.'
+          : 'Unable to connect to the server. Please try again.'
+      );
       console.log('Network error:', error);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -132,8 +153,25 @@ export default function LoginScreen() {
         </Text>
       ) : null}
 
-      <TouchableOpacity accessibilityRole="button" style={styles.primaryButton} onPress={handleLogin}>
-        <Text style={styles.primaryButtonText}>Log In</Text>
+      {waking ? (
+        <Text style={styles.wakingText} accessibilityLiveRegion="polite">
+          Waking the CRAFTD server. The first sign-in of the day can take up to a minute.
+        </Text>
+      ) : null}
+
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{ disabled: busy, busy }}
+        accessibilityLabel={busy ? 'Logging in' : 'Log in'}
+        style={[styles.primaryButton, busy && styles.primaryButtonBusy]}
+        onPress={handleLogin}
+        disabled={busy}
+      >
+        {busy ? (
+          <ActivityIndicator color={colors.onPrimary} />
+        ) : (
+          <Text style={styles.primaryButtonText}>Log In</Text>
+        )}
       </TouchableOpacity>
 
       <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/forgot-password')}>
@@ -207,6 +245,18 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
+    // The spinner and the words are not the same height, so the button is
+    // held steady and does not jump when it starts working.
+    minHeight: 50,
+    justifyContent: 'center',
+  },
+  primaryButtonBusy: {
+    opacity: 0.75,
+  },
+  wakingText: {
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: 8,
   },
   primaryButtonText: {
     color: colors.onPrimary,
