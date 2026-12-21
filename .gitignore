@@ -41,3 +41,10 @@ app-example
 # generated native folders
 /ios
 /android
+
+# Firebase service account key for push notifications (FCM V1).
+# This one IS a secret - it lets anything holding it send notifications as
+# CRAFTD. google-services.json is deliberately NOT ignored: it holds only
+# public identifiers and Expo's docs say it may be committed.
+google-service-account*.json
+*-firebase-adminsdk-*.json
