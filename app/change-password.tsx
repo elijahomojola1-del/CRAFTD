@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import BackButton from '../components/BackButton';
+import PasswordInput from '../components/PasswordInput';
 import { useFormStyles } from '../constants/formStyles';
 import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../utils/api';
@@ -59,12 +60,10 @@ export default function ChangePasswordScreen() {
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>Current password</Text>
-        <TextInput
-          style={styles.input}
+        <PasswordInput
           placeholder="Current password"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Current password"
-          secureTextEntry
           autoCapitalize="none"
           autoComplete="current-password"
           textContentType="password"
@@ -75,13 +74,11 @@ export default function ChangePasswordScreen() {
         />
 
         <Text style={styles.label}>New password</Text>
-        <TextInput
+        <PasswordInput
           ref={newPasswordRef}
-          style={styles.input}
           placeholder="At least 8 characters"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="New password"
-          secureTextEntry
           autoCapitalize="none"
           autoComplete="new-password"
           textContentType="newPassword"

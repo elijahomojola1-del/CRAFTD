@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import BackButton from '../components/BackButton';
+import PasswordInput from '../components/PasswordInput';
 import { useFormStyles } from '../constants/formStyles';
 import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../utils/api';
@@ -126,12 +127,10 @@ export default function ForgotPasswordScreen() {
               onChangeText={setCode}
             />
             <Text style={styles.label}>New password</Text>
-            <TextInput
-              style={styles.input}
+            <PasswordInput
               placeholder="At least 8 characters"
               placeholderTextColor={colors.textMuted}
               accessibilityLabel="New password"
-              secureTextEntry
               autoCapitalize="none"
               autoComplete="new-password"
               textContentType="newPassword"

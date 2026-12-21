@@ -6,11 +6,11 @@ import {
   Platform,
   ScrollView,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import BackButton from '../components/BackButton';
+import PasswordInput from '../components/PasswordInput';
 import { useFormStyles } from '../constants/formStyles';
 import { useTheme } from '../hooks/useTheme';
 import { Alert } from '../utils/alert';
@@ -74,12 +74,10 @@ export default function DeleteAccountScreen() {
         </Text>
 
         <Text style={styles.label}>Enter your password to confirm</Text>
-        <TextInput
-          style={styles.input}
+        <PasswordInput
           placeholder="Password"
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="Password"
-          secureTextEntry
           autoCapitalize="none"
           autoComplete="current-password"
           textContentType="password"

@@ -13,6 +13,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Palette } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
 import AuthBackground from '../components/AuthBackground';
+import PasswordInput from '../components/PasswordInput';
 import { apiRequest } from '../utils/api';
 
 export default function RegisterScreen() {
@@ -58,7 +59,15 @@ export default function RegisterScreen() {
     setSubmitting(false);
 
     if (!result.ok) {
-      setErrorMessage(result.error);
+      // The server speaks of a "username", but the only name the person typed
+      // is their business name, so that wording sends them to the wrong field.
+      // Registration sends the email address as the username, so this always
+      // means the email is already taken.
+      setErrorMessage(
+        /username already exists/i.test(result.error)
+          ? 'An account with that email address already exists. Log in instead.'
+          : result.error,
+      );
       return;
     }
 
@@ -104,13 +113,13 @@ export default function RegisterScreen() {
         onChangeText={setEmail}
       />
 
-      <TextInput
+      <PasswordInput
         ref={passwordRef}
-        style={styles.input}
+        wrapperStyle={styles.passwordWrapper}
+        style={styles.passwordInput}
         placeholder="Password"
         placeholderTextColor={colors.textMuted}
         accessibilityLabel="Password"
-        secureTextEntry
         autoCapitalize="none"
         autoComplete="new-password"
         textContentType="newPassword"
@@ -186,6 +195,16 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     marginBottom: 16,
+    fontSize: 16,
+  },
+  // Same look as `input` above, split so the eye button can sit inside the box.
+  passwordWrapper: {
+    backgroundColor: colors.surface,
+    borderRadius: 8,
+    marginBottom: 16,
+  },
+  passwordInput: {
+    color: colors.text,
     fontSize: 16,
   },
   button: {
