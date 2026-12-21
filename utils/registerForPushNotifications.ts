@@ -9,6 +9,21 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
     return null;
   }
 
+  // This has to happen BEFORE the permission prompt and before the token is
+  // requested. On Android 13+ the system prompt does not appear until the app
+  // has at least one channel, so asking first meant the user was never shown
+  // anything, permission stayed denied, and we returned null without a token.
+  // Expo's docs are explicit: setNotificationChannelAsync must be called
+  // before getExpoPushTokenAsync.
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('default', {
+      name: 'default',
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 250, 250],
+      lightColor: '#F5A623',
+    });
+  }
+
   const { status: existingStatus } = await Notifications.getPermissionsAsync();
   let finalStatus = existingStatus;
 
@@ -27,15 +42,6 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
   const tokenData = await Notifications.getExpoPushTokenAsync(
     projectId ? { projectId } : undefined
   );
-
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', {
-      name: 'default',
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#F5A623',
-    });
-  }
 
   return tokenData.data;
 }

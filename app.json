@@ -30,6 +30,10 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
@@ -56,6 +60,14 @@
             "backgroundColor": "#1C1C1E"
           }
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#F5A623",
+          "defaultChannel": "default"
+        }
       ]
     ],
     "experiments": {
@@ -68,6 +80,12 @@
         "projectId": "537633cd-8cff-4902-ae65-e0e5b98b8af3"
       }
     },
-    "owner": "elijahomojola1s-team"
+    "owner": "elijahomojola1s-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/537633cd-8cff-4902-ae65-e0e5b98b8af3"
+    }
   }
 }
