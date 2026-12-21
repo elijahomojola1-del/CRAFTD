@@ -28,6 +28,13 @@ export default function RoleSelectScreen() {
         <Text style={styles.cardTitle}>I&apos;m offering my services</Text>
         <Text style={styles.cardSubtitle}>Get bookings from customers</Text>
       </TouchableOpacity>
+
+      {/* Both cards above lead to Create Account. Without this, somebody who
+          already has an account and tapped "Create an account" has no way out
+          of the sign-up flow except the device back gesture. */}
+      <TouchableOpacity accessibilityRole="button" onPress={() => router.replace('/login')}>
+        <Text style={styles.link}>Already have an account? Log in</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -59,6 +66,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     marginBottom: 6,
+  },
+  link: {
+    color: colors.primary,
+    textAlign: 'center',
+    marginTop: 24,
+    fontSize: 14,
   },
   cardSubtitle: {
     color: colors.text,

@@ -33,7 +33,7 @@ export default function WelcomeScreen() {
       <Text style={styles.tagline}>Find and book skilled pros near you.</Text>
 
       <TouchableOpacity accessibilityRole="button" style={styles.primaryButton} onPress={() => router.push('/role-select')}>
-        <Text style={styles.primaryButtonText}>Get Started</Text>
+        <Text style={styles.primaryButtonText}>Create an account</Text>
       </TouchableOpacity>
 
       <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/login')}>

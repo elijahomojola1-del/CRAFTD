@@ -24,6 +24,7 @@ export default function RegisterScreen() {
   const { role } = useLocalSearchParams<{ role?: string }>();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [emailTaken, setEmailTaken] = useState(false);
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -41,6 +42,7 @@ export default function RegisterScreen() {
       return;
     }
     setErrorMessage('');
+    setEmailTaken(false);
     setSubmitting(true);
 
     const address = email.trim().toLowerCase();
@@ -63,9 +65,11 @@ export default function RegisterScreen() {
       // is their business name, so that wording sends them to the wrong field.
       // Registration sends the email address as the username, so this always
       // means the email is already taken.
+      const taken = /username already exists/i.test(result.error);
+      setEmailTaken(taken);
       setErrorMessage(
-        /username already exists/i.test(result.error)
-          ? 'An account with that email address already exists. Log in instead.'
+        taken
+          ? 'An account with that email address already exists.'
           : result.error,
       );
       return;
@@ -158,6 +162,19 @@ export default function RegisterScreen() {
         </Text>
       ) : null}
 
+      {/* The way out has to be next to the problem. The "Already have an
+          account?" link at the foot of the screen is easy to miss when a red
+          message has just appeared above the button. */}
+      {emailTaken ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.secondaryButton}
+          onPress={() => router.replace('/login')}
+        >
+          <Text style={styles.secondaryButtonText}>Log in instead</Text>
+        </TouchableOpacity>
+      ) : null}
+
       <TouchableOpacity
         accessibilityRole="button"
         style={[styles.button, submitting && styles.buttonDisabled]}
@@ -220,6 +237,21 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     fontWeight: '600',
   },
   buttonDisabled: { opacity: 0.6 },
+  // Outlined, so it never competes with Create Account for the eye: the two
+  // sit next to each other when the email turns out to be taken.
+  secondaryButton: {
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  secondaryButtonText: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: '600',
+  },
   consentRow: {
     flexDirection: 'row',
     alignItems: 'center',
