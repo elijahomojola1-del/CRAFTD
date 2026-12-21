@@ -60,7 +60,16 @@ export default function LoginScreen() {
       const data = await response.json();
 
       if (!response.ok) {
-        setErrorMessage(data.detail || 'The email or password is incorrect.');
+        // Django answers a bad password with "No active account found with the
+        // given credentials", which reads as though the account is missing and
+        // sends people off to create another one. The usual cause is a typo,
+        // so say that, and point at the way out.
+        const detail = typeof data?.detail === 'string' ? data.detail : '';
+        setErrorMessage(
+          /no active account/i.test(detail)
+            ? 'That email and password do not match. Check them, or use Forgot password? below.'
+            : detail || 'The email or password is incorrect.',
+        );
         return;
       }
 
