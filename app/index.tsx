@@ -21,7 +21,7 @@ export default function WelcomeScreen() {
       }
     };
     checkLoggedIn();
-  }, []);
+  }, [router]);
 
   if (isChecking) {
     return null;

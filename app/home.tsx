@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_BASE_URL } from "../config/api";
 import { type Palette } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
+import { fetchWithTimeout } from '../utils/http';
 
 export default function HomeScreen() {
   const { colors } = useTheme();
@@ -48,7 +49,7 @@ export default function HomeScreen() {
       const token = await getToken();
       if (!token) return;
 
-      await fetch(`${API_BASE_URL}/app/profile/`, {
+      await fetchWithTimeout(`${API_BASE_URL}/app/profile/`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -98,7 +99,7 @@ export default function HomeScreen() {
       const token = await getToken();
       if (!token) return;
 
-      const res = await fetch(`${API_BASE_URL}/app/provider-stats/`, {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/app/provider-stats/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -118,7 +119,7 @@ export default function HomeScreen() {
       const token = await getToken();
       if (!token) return;
 
-      const res = await fetch(`${API_BASE_URL}/app/profile/`, {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/app/profile/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -138,7 +139,7 @@ export default function HomeScreen() {
       const token = await getToken();
       if (!token) return;
 
-      const res = await fetch(`${API_BASE_URL}/app/conversations/`, {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/app/conversations/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -167,7 +168,6 @@ export default function HomeScreen() {
       fetchStats();
       fetchAvatar();
       fetchUnreadCount();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
   );
 

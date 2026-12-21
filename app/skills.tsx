@@ -16,6 +16,7 @@ import { useTheme } from "../hooks/useTheme";
 import BackButton from "../components/BackButton";
 import { API_BASE_URL } from "../config/api";
 import { priceLabel } from "../utils/price";
+import { fetchWithTimeout } from '../utils/http';
 
 export default function SkillsScreen() {
   const { colors } = useTheme();
@@ -30,7 +31,7 @@ export default function SkillsScreen() {
       setLoading(true);
       const token = await getToken();
 
-      const response = await fetch(`${API_BASE_URL}/app/gigs/?mine=true`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/app/gigs/?mine=true`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

@@ -18,6 +18,7 @@ import { useTheme } from "../hooks/useTheme";
 import { Alert } from "../utils/alert";
 import ReviewModal from "../components/ReviewModal";
 import { API_BASE_URL } from "../config/api";
+import { fetchWithTimeout } from '../utils/http';
 
 const statusColors = (colors: Palette): Record<string, string> => ({
   pending: colors.primary,
@@ -44,7 +45,7 @@ export default function MyBookingsScreen() {
       setLoading(true);
       const token = await getToken();
 
-      const response = await fetch(`${API_BASE_URL}/app/bookings/mine/`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/app/bookings/mine/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -76,7 +77,7 @@ export default function MyBookingsScreen() {
       setUpdatingId(bookingId);
       const token = await getToken();
 
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `${API_BASE_URL}/app/bookings/${bookingId}/status/`,
         {
           method: "PATCH",
@@ -107,7 +108,7 @@ export default function MyBookingsScreen() {
       setUpdatingId(bookingId);
       const token = await getToken();
 
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `${API_BASE_URL}/app/bookings/${bookingId}/`,
         {
           method: "DELETE",
@@ -178,7 +179,7 @@ export default function MyBookingsScreen() {
     setDeletingReviewId(reviewId);
     try {
       const token = await getToken();
-      const response = await fetch(`${API_BASE_URL}/app/reviews/${reviewId}/`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/app/reviews/${reviewId}/`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -224,7 +225,7 @@ export default function MyBookingsScreen() {
       setMessagingId(booking.id);
       const token = await getToken();
 
-      const response = await fetch(`${API_BASE_URL}/app/conversations/start/`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/app/conversations/start/`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,

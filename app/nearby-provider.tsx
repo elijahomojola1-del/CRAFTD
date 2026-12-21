@@ -14,6 +14,7 @@ import { type Palette } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
 import BackButton from "../components/BackButton";
 import { API_BASE_URL } from "../config/api";
+import { fetchWithTimeout } from '../utils/http';
 
 interface NearbyProvider {
   id: number;
@@ -39,7 +40,7 @@ export default function NearbyProvidersScreen() {
       setError(null);
       const token = await getToken();
 
-      const profileRes = await fetch(`${API_BASE_URL}/app/profile/`, {
+      const profileRes = await fetchWithTimeout(`${API_BASE_URL}/app/profile/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -58,18 +59,17 @@ export default function NearbyProvidersScreen() {
 
       const nearbyUrl = `${API_BASE_URL}/app/providers/nearby/?lat=${latitude}&lng=${longitude}&radius=30`;
 
-      const nearbyRes = await fetch(nearbyUrl, {
+      const nearbyRes = await fetchWithTimeout(nearbyUrl, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
       if (!nearbyRes.ok) {
-        const errText = await nearbyRes.text();
         throw new Error("Failed to fetch nearby providers.");
       }
 
       const data = await nearbyRes.json();
       setProviders(data);
-    } catch (err) {
+    } catch {
       setError("Could not load nearby providers. Pull down to retry.");
     } finally {
       setLoading(false);

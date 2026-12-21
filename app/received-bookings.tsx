@@ -18,6 +18,7 @@ import { apiRequest } from '../utils/api';
 import BackButton from '../components/BackButton';
 import ReviewModal from '../components/ReviewModal';
 import { API_BASE_URL } from '../config/api';
+import { fetchWithTimeout } from '../utils/http';
 
 interface Booking {
   id: number;
@@ -62,7 +63,7 @@ export default function ReceivedBookingsScreen() {
   const fetchBookings = async () => {
     try {
       const token = await getToken();
-      const response = await fetch(`${API_BASE_URL}/app/bookings/received/`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/app/bookings/received/`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -111,7 +112,7 @@ export default function ReceivedBookingsScreen() {
     setUpdatingId(bookingId);
     try {
       const token = await getToken();
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `${API_BASE_URL}/app/bookings/${bookingId}/status/`,
         {
           method: 'PATCH',
@@ -180,7 +181,7 @@ export default function ReceivedBookingsScreen() {
       setMessagingId(booking.id);
       const token = await getToken();
 
-      const response = await fetch(`${API_BASE_URL}/app/conversations/start/`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/app/conversations/start/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -233,7 +234,7 @@ export default function ReceivedBookingsScreen() {
     setDeletingReviewId(reviewId);
     try {
       const token = await getToken();
-      const response = await fetch(`${API_BASE_URL}/app/reviews/${reviewId}/`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/app/reviews/${reviewId}/`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

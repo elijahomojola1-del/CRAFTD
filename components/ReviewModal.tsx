@@ -13,6 +13,7 @@ import { type Palette } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
 import { Alert } from "../utils/alert";
 import { API_BASE_URL } from "../config/api";
+import { fetchWithTimeout } from '../utils/http';
 
 interface ReviewModalProps {
   visible: boolean;
@@ -50,7 +51,7 @@ export default function ReviewModal({
     setSubmitting(true);
     try {
       const token = await getToken();
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `${API_BASE_URL}/app/bookings/${bookingId}/reviews/`,
         {
           method: "POST",

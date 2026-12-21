@@ -2,6 +2,7 @@ import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
+import { useNotificationTap } from "../hooks/useNotificationTap";
 import { ThemeProvider, useTheme } from "../hooks/useTheme";
 import { getToken } from "../utils/tokenStorage";
 import { rememberPendingRoute } from "../utils/pendingRoute";
@@ -12,6 +13,9 @@ const PUBLIC_PATHS = ["/", "/login", "/register", "/role-select", "/forgot-passw
 export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
+
+  // Tapping a push notification opens the booking or conversation it is about.
+  useNotificationTap();
 
   // When the session has ended and can't be renewed, send the user to log in
   // instead of leaving them on a screen that silently fails to load.

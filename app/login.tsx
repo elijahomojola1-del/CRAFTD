@@ -16,6 +16,7 @@ import { API_BASE_URL } from '../config/api';
 import { registerForPushNotificationsAsync } from '../utils/registerForPushNotifications';
 import { saveTokens } from '../utils/tokenStorage';
 import { takePendingRoute } from '../utils/pendingRoute';
+import { fetchWithTimeout } from '../utils/http';
 
 export default function LoginScreen() {
   const { colors } = useTheme();
@@ -30,7 +31,7 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     try {
 
-      const response = await fetch(`${API_BASE_URL}/api/token/`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/api/token/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -53,7 +54,7 @@ export default function LoginScreen() {
       try {
         const pushToken = await registerForPushNotificationsAsync();
         if (pushToken) {
-          await fetch(`${API_BASE_URL}/app/save-push-token/`, {
+          await fetchWithTimeout(`${API_BASE_URL}/app/save-push-token/`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',

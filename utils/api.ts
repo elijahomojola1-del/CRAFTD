@@ -1,5 +1,8 @@
 import { API_BASE_URL } from '../config/api';
+import { fetchWithTimeout } from './http';
 import { getToken } from './tokenStorage';
+
+export { REQUEST_TIMEOUT_MS, fetchWithTimeout } from './http';
 
 // Turns an error reply from the server into one sentence for the user.
 // The API answers either {detail: "..."} or {field: ["...", ...]}.
@@ -25,6 +28,7 @@ export interface ApiResult<T = any> {
   error: string;
 }
 
+
 // JSON request with the login token attached. Never throws: a network
 // failure comes back as ok: false with a message to show.
 export async function apiRequest<T = any>(
@@ -41,7 +45,7 @@ export async function apiRequest<T = any>(
       if (token) headers.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -60,12 +64,15 @@ export async function apiRequest<T = any>(
       data,
       error: response.ok ? '' : apiErrorMessage(data, fallbackError),
     };
-  } catch {
+  } catch (error) {
+    const timedOut = (error as { name?: string })?.name === 'AbortError';
     return {
       ok: false,
       status: 0,
       data: null,
-      error: 'Could not reach the server. Check your connection and try again.',
+      error: timedOut
+        ? 'The server took too long to answer. Please try again.'
+        : 'Could not reach the server. Check your connection and try again.',
     };
   }
 }

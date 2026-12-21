@@ -14,6 +14,7 @@ import BackButton from "../components/BackButton";
 import { type Palette } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
 import { API_BASE_URL } from "../config/api";
+import { fetchWithTimeout } from '../utils/http';
 
 type Conversation = {
   id: number;
@@ -36,7 +37,7 @@ export default function MessagesScreen() {
     try {
       setError(null);
       const token = await getToken();
-      const res = await fetch(`${API_BASE_URL}/app/conversations/`, {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/app/conversations/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 

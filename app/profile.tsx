@@ -22,6 +22,7 @@ import { Alert } from "../utils/alert";
 import { appendImage } from "../utils/upload";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_BASE_URL } from "../config/api";
+import { fetchWithTimeout } from '../utils/http';
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const SCREEN_HEIGHT = Dimensions.get("window").height;
@@ -90,7 +91,7 @@ export default function ProfileScreen() {
       setSaving(true);
       const token = await getToken();
 
-      const response = await fetch(`${API_BASE_URL}/app/profile/`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/app/profile/`, {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -145,7 +146,7 @@ export default function ProfileScreen() {
       await appendImage(formData, "profile_picture", asset.uri, "avatar.jpg");
 
       // No Content-Type header: fetch adds it, with the multipart boundary.
-      const response = await fetch(`${API_BASE_URL}/app/profile/`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/app/profile/`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
@@ -202,7 +203,7 @@ export default function ProfileScreen() {
       const formData = new FormData();
       await appendImage(formData, "image", asset.uri, "portfolio.jpg");
 
-      const response = await fetch(`${API_BASE_URL}/app/portfolio/`, {
+      const response = await fetchWithTimeout(`${API_BASE_URL}/app/portfolio/`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
@@ -232,7 +233,7 @@ export default function ProfileScreen() {
         onPress: async () => {
           try {
             const token = await getToken();
-            const response = await fetch(`${API_BASE_URL}/app/portfolio/${id}/`, {
+            const response = await fetchWithTimeout(`${API_BASE_URL}/app/portfolio/${id}/`, {
               method: "DELETE",
               headers: { Authorization: `Bearer ${token}` },
             });

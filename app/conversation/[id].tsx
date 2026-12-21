@@ -17,6 +17,7 @@ import { type Palette, withAlpha } from "../../constants/theme";
 import { useTheme } from "../../hooks/useTheme";
 import BackButton from "../../components/BackButton";
 import { API_BASE_URL } from "../../config/api";
+import { fetchWithTimeout } from '../../utils/http';
 
 type Message = {
   id: number;
@@ -57,7 +58,7 @@ export default function ConversationThreadScreen() {
   const fetchMessages = useCallback(async () => {
     try {
       const token = await getToken();
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `${API_BASE_URL}/app/conversations/${id}/messages/`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -91,7 +92,7 @@ export default function ConversationThreadScreen() {
 
     try {
       const token = await getToken();
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `${API_BASE_URL}/app/conversations/${id}/messages/`,
         {
           method: "POST",

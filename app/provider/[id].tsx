@@ -19,6 +19,7 @@ import { apiRequest } from "../../utils/api";
 import { API_BASE_URL } from "../../config/api";
 import { priceLabel } from "../../utils/price";
 import { shareOnWhatsApp, siteUrl } from "../../utils/share";
+import { fetchWithTimeout } from '../../utils/http';
 
 interface Gig {
   id: number;
@@ -102,7 +103,7 @@ export default function ProviderDetailScreen() {
       const token = await getToken();
       setCurrentUserId(decodeUserIdFromToken(token));
 
-      const res = await fetch(`${API_BASE_URL}/app/provider/${id}/`, {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/app/provider/${id}/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -113,7 +114,7 @@ export default function ProviderDetailScreen() {
       const data = await res.json();
       setProvider(data);
 
-      const reviewsRes = await fetch(`${API_BASE_URL}/app/provider/${id}/reviews/`, {
+      const reviewsRes = await fetchWithTimeout(`${API_BASE_URL}/app/provider/${id}/reviews/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -121,7 +122,7 @@ export default function ProviderDetailScreen() {
         const reviewsData = await reviewsRes.json();
         setReviews(reviewsData);
       }
-    } catch (err) {
+    } catch {
       setError("Could not load this profile. Pull down to retry, or go back.");
     } finally {
       setLoading(false);
@@ -178,7 +179,7 @@ export default function ProviderDetailScreen() {
           onPress: async () => {
             try {
               const token = await getToken();
-              const res = await fetch(`${API_BASE_URL}/app/reviews/${reviewId}/`, {
+              const res = await fetchWithTimeout(`${API_BASE_URL}/app/reviews/${reviewId}/`, {
                 method: "DELETE",
                 headers: { Authorization: `Bearer ${token}` },
               });

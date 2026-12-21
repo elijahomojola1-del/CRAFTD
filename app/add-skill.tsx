@@ -20,6 +20,7 @@ import { Alert } from "../utils/alert";
 import { apiErrorMessage, apiRequest } from "../utils/api";
 import { appendImage } from "../utils/upload";
 import { API_BASE_URL } from "../config/api";
+import { fetchWithTimeout } from '../utils/http';
 
 const CATEGORIES = [
   { value: "design", label: "Design" },
@@ -144,7 +145,7 @@ export default function AddSkillScreen() {
         await appendImage(formData, "image", pickedImage, "skill.jpg");
       }
 
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         isEditing ? `${API_BASE_URL}/app/gigs/${id}/` : `${API_BASE_URL}/app/gigs/`,
         {
           method: isEditing ? "PATCH" : "POST",

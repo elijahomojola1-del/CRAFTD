@@ -17,6 +17,7 @@ import { API_BASE_URL } from '../../config/api';
 import { Alert } from '../../utils/alert';
 import { apiRequest } from '../../utils/api';
 import { priceLabel } from '../../utils/price';
+import { fetchWithTimeout } from '../../utils/http';
 
 interface Gig {
   id: number;
@@ -69,7 +70,7 @@ export default function GigDetailScreen() {
   useEffect(() => {
     const fetchGig = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/app/gigs/${id}/`);
+        const response = await fetchWithTimeout(`${API_BASE_URL}/app/gigs/${id}/`);
         if (!response.ok) throw new Error('Failed to fetch gig');
         const data = await response.json();
         setGig(data);
