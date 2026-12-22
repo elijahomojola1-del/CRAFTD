@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
-import { Platform } from 'react-native';
 import { getToken } from '../utils/tokenStorage';
 
 // What the server attaches to each push (myapp/views.py):
@@ -42,7 +41,7 @@ export function useNotificationTap(): void {
   const handled = useRef<string | null>(null);
 
   useEffect(() => {
-    if (Platform.OS === 'web' || !response) return;
+    if (!response) return;
 
     const id = response.notification.request.identifier;
     if (handled.current === id) return;
