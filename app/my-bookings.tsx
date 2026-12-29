@@ -8,10 +8,10 @@ import {
   Linking,
   SafeAreaView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "../components/Type";
 import BackButton from "../components/BackButton";
 import { type Palette } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";

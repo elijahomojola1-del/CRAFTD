@@ -1,6 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, useMemo } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Text } from '../components/Type';
 import BackButton from '../components/BackButton';
 import { useFormStyles } from '../constants/formStyles';
 import { type Palette } from '../constants/theme';

@@ -1,10 +1,6 @@
 import { useMemo } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "../components/Type";
 import { type Palette } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
 import BackButton from "../components/BackButton";

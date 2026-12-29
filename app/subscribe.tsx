@@ -1,7 +1,15 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState, useMemo } from 'react';
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Text } from '../components/Type';
 import BackButton from '../components/BackButton';
 import { useFormStyles } from '../constants/formStyles';
 import { type Palette } from '../constants/theme';

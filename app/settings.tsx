@@ -7,10 +7,10 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "../components/Type";
 import { type Palette } from "../constants/theme";
 import { useTheme, type ThemePreference } from "../hooks/useTheme";
 import BackButton from "../components/BackButton";

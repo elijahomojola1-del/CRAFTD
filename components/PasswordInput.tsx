@@ -1,14 +1,14 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { forwardRef, useMemo, useState } from 'react';
 import {
   StyleProp,
   StyleSheet,
-  Text,
-  TextInput,
   TextInputProps,
   TouchableOpacity,
   View,
   ViewStyle,
 } from 'react-native';
+import { TextInput } from './Type';
 import { type Palette } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
 
@@ -51,7 +51,7 @@ const PasswordInput = forwardRef<TextInput, Props>(function PasswordInput(
         // The glyph is small; this keeps the tap area at a comfortable size.
         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
       >
-        <Text style={styles.eyeText}>{shown ? '🙈' : '👁️'}</Text>
+        <Ionicons name={shown ? 'eye-off' : 'eye'} size={21} color={colors.textMuted} />
       </TouchableOpacity>
     </View>
   );
@@ -78,9 +78,6 @@ function makeStyles(colors: Palette) {
     },
     eyeButton: {
       padding: 8,
-    },
-    eyeText: {
-      fontSize: 18,
     },
   });
 }

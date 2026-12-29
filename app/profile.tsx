@@ -10,11 +10,10 @@ import {
   Modal,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "../components/Type";
 import BackButton from "../components/BackButton";
 import { type Palette } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";

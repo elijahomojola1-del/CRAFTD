@@ -1,7 +1,9 @@
+import { useFonts } from "expo-font";
 import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
+import { Platform } from "react-native";
 import { useNotificationTap } from "../hooks/useNotificationTap";
 import { ThemeProvider, useTheme } from "../hooks/useTheme";
 import { getToken } from "../utils/tokenStorage";
@@ -13,6 +15,12 @@ const PUBLIC_PATHS = ["/", "/login", "/register", "/role-select", "/forgot-passw
 export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
+
+  const [fontsReady, fontsFailed] = useFonts({
+    "Familjen-Medium": require("../assets/fonts/FamiljenGrotesk-Medium.ttf"),
+    "Familjen-Bold": require("../assets/fonts/FamiljenGrotesk-Bold.ttf"),
+    "DMMono-Medium": require("../assets/fonts/DMMono-Medium.ttf"),
+  });
 
   // Tapping a push notification opens the booking or conversation it is about.
   useNotificationTap();
@@ -33,6 +41,9 @@ export default function RootLayout() {
       cancelled = true;
     };
   }, [pathname, router]);
+
+  // A phone reads these from the app itself in an instant. The web shows its own letters meanwhile.
+  if (!fontsReady && !fontsFailed && Platform.OS !== "web") return null;
 
   return (
     <ThemeProvider>

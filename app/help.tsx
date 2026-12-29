@@ -1,4 +1,5 @@
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '../components/Type';
 import BackButton from '../components/BackButton';
 import { useFormStyles } from '../constants/formStyles';
 
@@ -42,6 +43,11 @@ const FAQ = [
     question: 'How do I delete my account?',
     answer:
       'Go to Settings and choose Delete Account. Your profile, skills, bookings, messages and reviews are removed permanently.',
+  },
+  {
+    question: 'Whose photos are on the first screens?',
+    answer:
+      'Sample photos. The people shown are not CRAFTD users. Carpenter by Rwebogora, tailor by Wuzyprod and ceiling electrician by Sid Mbog, from Wikimedia Commons, CC BY-SA 4.0, resized. The others are from Unsplash.',
   },
 ];
 

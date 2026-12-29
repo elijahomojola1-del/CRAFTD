@@ -4,11 +4,10 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Text, TextInput } from '../components/Type';
 import BackButton from '../components/BackButton';
 import PasswordInput from '../components/PasswordInput';
 import { useFormStyles } from '../constants/formStyles';

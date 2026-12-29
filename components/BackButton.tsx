@@ -1,13 +1,11 @@
-import { useMemo } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { type Palette } from '../constants/theme';
+import { StyleSheet, TouchableOpacity } from 'react-native';
 import { useTheme } from '../hooks/useTheme';
 
 // The one back button used by every screen.
 export default function BackButton({ color }: { color?: string }) {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
 
   const goBack = () => {
@@ -27,15 +25,12 @@ export default function BackButton({ color }: { color?: string }) {
       onPress={goBack}
       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
     >
-      <Text style={[styles.text, { color: color ?? colors.primary }]}>{'< Back'}</Text>
+      <Ionicons name="arrow-back" size={24} color={color ?? colors.text} />
     </TouchableOpacity>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  button: {
-    paddingVertical: 8,
-    paddingRight: 12,
-  },
-  text: { fontSize: 15, fontWeight: '600' },
+const styles = StyleSheet.create({
+  // As wide as the spacer on the other side of a screen's title, so the title stays centred.
+  button: { width: 50, height: 44, justifyContent: 'center' },
 });

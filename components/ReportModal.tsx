@@ -3,11 +3,10 @@ import {
   ActivityIndicator,
   Modal,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "./Type";
 import { type Palette } from "../constants/theme";
 import { useTheme } from "../hooks/useTheme";
 import { apiRequest } from "../utils/api";
