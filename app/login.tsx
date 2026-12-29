@@ -46,16 +46,24 @@ export default function LoginScreen() {
     setBusy(true);
     try {
 
-      const response = await fetchWithTimeout(`${API_BASE_URL}/api/token/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          username: email,
-          password: password,
-        }),
-      });
+      const signIn = (username: string) =>
+        fetchWithTimeout(`${API_BASE_URL}/api/token/`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ username, password }),
+        });
+
+      // Sign-up saves the address in small letters and the server compares
+      // exactly, so a phone that capitalises the first letter would be refused
+      // with the right password. Accounts made before that rule may still hold
+      // capitals, so the address as typed gets a second try.
+      const typed = email.trim();
+      let response = await signIn(typed.toLowerCase());
+      if (response.status === 401 && typed !== typed.toLowerCase()) {
+        response = await signIn(typed);
+      }
 
       const data = await response.json();
 

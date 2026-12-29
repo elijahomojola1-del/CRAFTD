@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState, useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { type Palette } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
 import { getToken } from '../utils/tokenStorage';
@@ -10,6 +10,15 @@ export default function WelcomeScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const [isChecking, setIsChecking] = useState(true);
+  // Renewing a session waits for the server, which sleeps when unused and takes
+  // about a minute to wake. A blank screen for that long looks like a dead app.
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (!isChecking) return;
+    const timer = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(timer);
+  }, [isChecking]);
 
   useEffect(() => {
     const checkLoggedIn = async () => {
@@ -24,7 +33,15 @@ export default function WelcomeScreen() {
   }, [router]);
 
   if (isChecking) {
-    return null;
+    return (
+      <View style={styles.container}>
+        <Text style={styles.logo} accessibilityRole="header">CRAFTD</Text>
+        <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
+        <Text style={styles.waking} accessibilityLiveRegion="polite">
+          {slow ? 'Waking the server. This can take up to a minute.' : ' '}
+        </Text>
+      </View>
+    );
   }
 
   return (
@@ -56,6 +73,12 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     fontWeight: 'bold',
     color: colors.primary,
     marginBottom: 12,
+  },
+  waking: {
+    fontSize: 14,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: 16,
   },
   tagline: {
     fontSize: 16,
