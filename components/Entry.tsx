@@ -5,8 +5,9 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { forwardRef, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, useWindowDimensions, type TextInput as RNTextInput, type TextInputProps } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type TextInput as RNTextInput, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useWide } from '../hooks/useWide';
 import Press from './Press';
 import { INK, INK_SOFT, PAPER } from './Ticket';
 import { FONT, Text, TextInput } from './Type';
@@ -18,10 +19,9 @@ export function Mark({ colour = PAPER }: { colour?: string }) {
 }
 
 export function EntryFrame({ photo, back = true, children }: { photo: number; back?: boolean; children: ReactNode }) {
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const wide = width >= 900;
+  const wide = useWide();
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar style="light" />

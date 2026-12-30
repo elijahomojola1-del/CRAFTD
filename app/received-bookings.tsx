@@ -1,24 +1,18 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { getToken } from '../utils/tokenStorage';
-import React, { useCallback, useState, useMemo } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Linking,
-  RefreshControl,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useCallback, useState } from 'react';
+import { FlatList, Linking, RefreshControl, StyleSheet } from 'react-native';
+import JobTicket, { openFirst, Reach, StubNote, StubRow } from '../components/JobTicket';
+import { Button, column, Empty, Head, Loading, Screen } from '../components/Page';
+import Press from '../components/Press';
+import ReviewModal from '../components/ReviewModal';
+import { INK } from '../components/Ticket';
 import { Text } from '../components/Type';
-import { type Palette } from '../constants/theme';
+import { API_BASE_URL } from '../config/api';
 import { useTheme } from '../hooks/useTheme';
 import { Alert } from '../utils/alert';
 import { apiRequest } from '../utils/api';
-import BackButton from '../components/BackButton';
-import ReviewModal from '../components/ReviewModal';
-import { API_BASE_URL } from '../config/api';
 import { fetchWithTimeout } from '../utils/http';
+import { getToken } from '../utils/tokenStorage';
 
 interface Booking {
   id: number;
@@ -39,17 +33,8 @@ interface Booking {
   locked: boolean;
 }
 
-const statusColors = (colors: Palette): Record<string, string> => ({
-  pending: colors.primary,
-  accepted: colors.success,
-  declined: colors.danger,
-  completed: colors.info,
-  cancelled: colors.textMuted,
-});
-
 export default function ReceivedBookingsScreen() {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +59,7 @@ export default function ReceivedBookingsScreen() {
       }
 
       const data = await response.json();
-      setBookings(data);
+      setBookings(openFirst(data));
 
       const subscription = await apiRequest('/app/subscription/');
       if (subscription.ok && subscription.data) {
@@ -205,6 +190,7 @@ export default function ReceivedBookingsScreen() {
         params: {
           id: String(conversation.id),
           otherUsername: booking.client_username,
+          otherUserId: String(booking.client),
         },
       });
     } catch (error) {
@@ -256,214 +242,93 @@ export default function ReceivedBookingsScreen() {
     }
   };
 
-  const renderBooking = ({ item }: { item: Booking }) => (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <Text style={styles.gigTitle}>{item.gig_title}</Text>
-        <View
-          style={[
-            styles.statusBadge,
-            { backgroundColor: statusColors(colors)[item.status] },
-          ]}
-        >
-          <Text style={styles.statusText}>{item.status.toUpperCase()}</Text>
-        </View>
-      </View>
+  const says = (b: Booking): string => {
+    switch (b.status) {
+      case 'pending': return 'New request';
+      case 'accepted': return 'You said yes';
+      case 'completed': return 'Job done';
+      case 'declined': return 'You said no';
+      default: return b.locked ? 'They cancelled this' : `${b.client_username} cancelled this`;
+    }
+  };
 
-      {item.locked ? (
-        <View style={styles.lockedBox}>
-          <View style={styles.blurLine} />
-          <View style={[styles.blurLine, styles.blurLineShort]} />
-          <Text style={styles.lockedText}>
-            A client wants to hire you. Subscribe to see who it is and accept the job.
-          </Text>
-        </View>
-      ) : (
-        <>
-          <Text style={styles.clientName}>From: {item.client_username}</Text>
-
-          {item.message ? (
-            <Text style={styles.message}>{item.message}</Text>
-          ) : null}
-        </>
-      )}
-
-      <Text style={styles.date}>
-        Proposed:{' '}
-        {new Date(item.proposed_date).toLocaleDateString(undefined, {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-        })}
-      </Text>
-
-      {item.status === 'pending' && (
-        <View style={styles.actionRow}>
-          <TouchableOpacity accessibilityRole="button"
-            style={[styles.actionButton, styles.declineButton]}
-            onPress={() => handleStatusUpdate(item.id, 'declined')}
-            disabled={updatingId === item.id}
-          >
-            {updatingId === item.id ? (
-              <ActivityIndicator color={colors.danger} size="small" />
-            ) : (
-              <Text style={styles.declineButtonText}>Decline</Text>
-            )}
-          </TouchableOpacity>
-
-          {item.locked ? (
-            <TouchableOpacity accessibilityRole="button"
-              style={[styles.actionButton, styles.acceptButton]}
-              onPress={() => router.push('/subscribe')}
-            >
-              <Text style={styles.acceptButtonText}>Subscribe to Accept</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity accessibilityRole="button"
-              style={[styles.actionButton, styles.acceptButton]}
-              onPress={() => handleStatusUpdate(item.id, 'accepted')}
-              disabled={updatingId === item.id}
-            >
-              {updatingId === item.id ? (
-                <ActivityIndicator color={colors.onPrimary} size="small" />
-              ) : (
-                <Text style={styles.acceptButtonText}>Accept</Text>
-              )}
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-
-      {item.status === 'accepted' && item.locked && (
-        <View style={styles.lockedBox}>
-          <Text style={styles.lockedText}>
-            Your subscription has ended. Subscribe again to call, message or complete this job.
-          </Text>
-          <TouchableOpacity accessibilityRole="button"
-            style={[styles.actionButton, styles.acceptButton, styles.lockedButton]}
-            onPress={() => router.push('/subscribe')}
-          >
-            <Text style={styles.acceptButtonText}>Subscribe</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {item.status === 'accepted' && !item.locked && (
-        <>
-          <View style={styles.actionRow}>
-            <TouchableOpacity accessibilityRole="button"
-              style={[styles.actionButton, styles.callButton]}
-              onPress={() => handleCall(item.client_phone)}
-            >
-              <Text style={styles.callButtonText}>📞 Call</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity accessibilityRole="button"
-              style={[styles.actionButton, styles.whatsappButton]}
-              onPress={() => handleWhatsApp(item.client_phone)}
-            >
-              <Text style={styles.whatsappButtonText}>💬 WhatsApp</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.actionRow}>
-            <TouchableOpacity accessibilityRole="button"
-              style={[styles.actionButton, styles.messageButton]}
-              onPress={() => handleMessage(item)}
-              disabled={messagingId === item.id}
-            >
-              {messagingId === item.id ? (
-                <ActivityIndicator color={colors.onPrimary} size="small" />
-              ) : (
-                <Text style={styles.messageButtonText}>💬 Message</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.actionRow}>
-            <TouchableOpacity accessibilityRole="button"
-              style={[styles.actionButton, styles.completeButton]}
-              onPress={() => confirmMarkComplete(item.id)}
-              disabled={updatingId === item.id}
-            >
-              {updatingId === item.id ? (
-                <ActivityIndicator color={colors.onPrimary} size="small" />
-              ) : (
-                <Text style={styles.completeButtonText}>Mark Complete</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </>
-      )}
-
-      {item.status === 'completed' && (
-        <View style={styles.actionRow}>
-          {item.review_id ? (
-            <TouchableOpacity accessibilityRole="button"
-              style={[styles.actionButton, styles.deleteReviewButton]}
-              onPress={() => confirmDeleteReview(item.review_id!)}
-              disabled={deletingReviewId === item.review_id}
-            >
-              {deletingReviewId === item.review_id ? (
-                <ActivityIndicator color={colors.danger} size="small" />
-              ) : (
-                <Text style={styles.deleteReviewButtonText}>Delete Review</Text>
-              )}
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity accessibilityRole="button"
-              style={[styles.actionButton, styles.reviewButton]}
-              onPress={() => setReviewTarget(item)}
-            >
-              <Text style={styles.reviewButtonText}>Review Client</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-    </View>
-  );
-
-  if (loading) {
+  const renderBooking = ({ item, index }: { item: Booking; index: number }) => {
+    const updating = updatingId === item.id;
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
+      <JobTicket
+        index={index}
+        title={item.gig_title}
+        who={item.locked ? 'From someone new' : `From ${item.client_username}`}
+        date={item.proposed_date}
+        message={item.locked ? null : item.message}
+        status={item.status}
+        says={says(item)}
+      >
+        {item.status === 'pending' ? (
+          <>
+            {item.locked ? <StubNote status={item.status}>Subscribe to see who it is and take the job.</StubNote> : null}
+            <StubRow>
+              <Button kind="line" colour={INK} label="Say no" busy={updating} onPress={() => handleStatusUpdate(item.id, 'declined')} style={styles.half} />
+              {item.locked ? (
+                <Button kind="ink" label="Subscribe" onPress={() => router.push('/subscribe')} style={styles.half} />
+              ) : (
+                <Button kind="ink" label="Say yes" busy={updating} onPress={() => handleStatusUpdate(item.id, 'accepted')} style={styles.half} />
+              )}
+            </StubRow>
+          </>
+        ) : null}
+
+        {item.status === 'accepted' && item.locked ? (
+          <>
+            <StubNote status={item.status}>Your subscription has ended. Subscribe again to call, message or finish this job.</StubNote>
+            <Button label="Subscribe" onPress={() => router.push('/subscribe')} />
+          </>
+        ) : null}
+
+        {item.status === 'accepted' && !item.locked ? (
+          <>
+            <Reach
+              onCall={() => handleCall(item.client_phone)}
+              onWhatsApp={() => handleWhatsApp(item.client_phone)}
+              onMessage={() => handleMessage(item)}
+              messaging={messagingId === item.id}
+            />
+            <Button kind="ink" icon="checkmark-done" label="The job is done" busy={updating} onPress={() => confirmMarkComplete(item.id)} style={{ marginTop: 8 }} />
+          </>
+        ) : null}
+
+        {item.status === 'completed' ? (
+          item.review_id ? (
+            <Button kind="plain" colour={INK} label="Delete my review" busy={deletingReviewId === item.review_id} onPress={() => confirmDeleteReview(item.review_id!)} style={styles.link} />
+          ) : (
+            <Button kind="ink" icon="star" label={item.locked ? 'Review this client' : `Review ${item.client_username}`} onPress={() => setReviewTarget(item)} style={{ marginTop: 14 }} />
+          )
+        ) : null}
+      </JobTicket>
     );
-  }
+  };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.backRow}>
-        <BackButton />
-      </View>
-      <Text style={styles.header} accessibilityRole="header">Job Requests</Text>
-      {plan && !plan.subscribed && (
-        <TouchableOpacity accessibilityRole="button" style={styles.planBanner} onPress={() => router.push('/subscribe')}>
-          <Text style={styles.planText}>
-            {plan.remaining > 0
-              ? ` of  free bookings left`
-              : 'You have used your free bookings'}
-          </Text>
-          <Text style={styles.planLink}>Subscribe</Text>
-        </TouchableOpacity>
-      )}
+    <Screen>
       <FlatList
         data={bookings}
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderBooking}
-        contentContainerStyle={styles.listContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-          />
+        contentContainerStyle={column}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        ListHeaderComponent={
+          <>
+            <Head title="My requests" />
+            {plan && !plan.subscribed ? (
+              <Press accessibilityLabel={`${freeWords(plan)}. Subscribe`} depth={0.985} style={[styles.plan, { borderColor: colors.border }]} onPress={() => router.push('/subscribe')}>
+                <Text style={[styles.planText, { color: colors.text }]}>{freeWords(plan)}</Text>
+                <Text style={[styles.planLink, { color: colors.primary }]}>Subscribe</Text>
+              </Press>
+            ) : null}
+          </>
         }
-        ListEmptyComponent={
-          <View style={styles.centered}>
-            <Text style={styles.emptyText}>No job requests yet.</Text>
-          </View>
-        }
+        ListEmptyComponent={loading ? <Loading /> : <Empty icon="calendar" title="No requests yet" sub="When someone wants to hire you, it lands here." action="See my skills" onAction={() => router.push('/skills')} />}
       />
 
       {reviewTarget && (
@@ -478,192 +343,17 @@ export default function ReceivedBookingsScreen() {
           }}
         />
       )}
-    </View>
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: 80,
-  },
-  planBanner: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginHorizontal: 20,
-    marginBottom: 12,
-  },
-  planText: { color: colors.text, fontSize: 13, fontWeight: '600', flex: 1 },
-  planLink: { color: colors.primary, fontSize: 13, fontWeight: '700', marginLeft: 12 },
-  lockedBox: {
-    backgroundColor: colors.background,
-    borderRadius: 10,
-    padding: 14,
-    marginTop: 8,
-    marginBottom: 10,
-  },
-  // Stand-ins for the hidden name and message.
-  blurLine: {
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: colors.border,
-    marginBottom: 8,
-    width: '70%',
-  },
-  blurLineShort: { width: '45%' },
-  lockedText: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
-  lockedButton: { marginTop: 12, flex: 0 },
-  backRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 20,
-    paddingTop: 16,
-  },
-  header: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.text,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 10,
-  },
-  listContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 30,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 14,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.primary,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  gigTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text,
-    flexShrink: 1,
-    marginRight: 8,
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusText: {
-    color: colors.onPrimary,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  clientName: {
-    fontSize: 14,
-    color: colors.textMuted,
-    marginBottom: 4,
-  },
-  message: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginBottom: 8,
-    fontStyle: 'italic',
-  },
-  date: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginBottom: 10,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
-  },
-  actionButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  acceptButton: {
-    backgroundColor: colors.primary,
-  },
-  acceptButtonText: {
-    color: colors.onPrimary,
-    fontWeight: '700',
-  },
-  declineButton: {
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.danger,
-  },
-  declineButtonText: {
-    color: colors.danger,
-    fontWeight: '600',
-  },
-  completeButton: {
-    backgroundColor: colors.info,
-  },
-  completeButtonText: {
-    color: colors.onPrimary,
-    fontWeight: '600',
-  },
-  reviewButton: {
-    backgroundColor: colors.primary,
-  },
-  reviewButtonText: {
-    color: colors.onPrimary,
-    fontWeight: '700',
-  },
-  deleteReviewButton: {
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.danger,
-  },
-  deleteReviewButtonText: {
-    color: colors.danger,
-    fontWeight: '700',
-  },
-  callButton: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  callButtonText: {
-    color: colors.primary,
-    fontWeight: '600',
-  },
-  whatsappButton: {
-    backgroundColor: colors.whatsapp,
-  },
-  whatsappButtonText: {
-    color: colors.onPrimary,
-    fontWeight: '700',
-  },
-  messageButton: {
-    backgroundColor: colors.primary,
-  },
-  messageButtonText: {
-    color: colors.onPrimary,
-    fontWeight: '700',
-  },
-  emptyText: {
-    fontSize: 15,
-    color: colors.textMuted,
-  },
+const freeWords = (plan: { remaining: number; limit: number }) =>
+  plan.remaining > 0 ? `${plan.remaining} of ${plan.limit} free bookings left` : 'You have used your free bookings';
+
+const styles = StyleSheet.create({
+  half: { flex: 1, minWidth: 120 },
+  link: { alignSelf: 'flex-start', paddingHorizontal: 0, marginTop: 6 },
+  plan: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderTopWidth: 1, borderBottomWidth: 1, marginBottom: 20 },
+  planText: { flex: 1, fontSize: 17 },
+  planLink: { fontSize: 17, fontWeight: '700' },
 });

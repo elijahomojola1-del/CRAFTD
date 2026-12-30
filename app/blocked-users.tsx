@@ -1,16 +1,8 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState, useMemo } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useCallback, useState } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { Button, column, Empty, Face, Head, Loading, Screen } from '../components/Page';
 import { Text } from '../components/Type';
-import BackButton from '../components/BackButton';
-import { useFormStyles } from '../constants/formStyles';
-import { type Palette } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../utils/api';
 
@@ -22,8 +14,6 @@ interface BlockedUser {
 
 export default function BlockedUsersScreen() {
   const { colors } = useTheme();
-  const formStyles = useFormStyles();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [blocks, setBlocks] = useState<BlockedUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -59,79 +49,38 @@ export default function BlockedUsersScreen() {
   };
 
   return (
-    <View style={formStyles.safe}>
-      <View style={formStyles.header}>
-        <BackButton />
-        <Text style={formStyles.title} accessibilityRole="header">Blocked Users</Text>
-        <View style={formStyles.headerSpacer} />
-      </View>
-
-      {loading ? (
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
-      ) : (
-        <FlatList
-          data={blocks}
-          keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={formStyles.content}
-          ListHeaderComponent={
-            error ? (
-              <Text style={formStyles.error} accessibilityRole="alert">
-                {error}
-              </Text>
-            ) : null
-          }
-          ListEmptyComponent={
-            error ? null : (
-              <Text style={formStyles.empty}>
-                You haven&apos;t blocked anyone. You can block someone from their profile.
-              </Text>
-            )
-          }
-          renderItem={({ item }) => (
-            <View style={styles.row}>
-              <Text style={styles.name}>{item.blocked_username}</Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={`Unblock ${item.blocked_username}`}
-                style={styles.unblockButton}
-                onPress={() => unblock(item.blocked)}
-                disabled={unblockingId === item.blocked}
-              >
-                {unblockingId === item.blocked ? (
-                  <ActivityIndicator color={colors.primary} size="small" />
-                ) : (
-                  <Text style={styles.unblockText}>Unblock</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          )}
-        />
-      )}
-    </View>
+    <Screen>
+      <FlatList
+        data={blocks}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={column}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <>
+            <Head title="Blocked people" />
+            {error ? <Text style={[styles.error, { color: colors.danger }]} accessibilityRole="alert">{error}</Text> : null}
+          </>
+        }
+        ListEmptyComponent={
+          loading ? <Loading /> : error ? <Button label="Try again" onPress={fetchBlocks} /> : (
+            <Empty icon="ban" title="Nobody is blocked" sub="You can block someone from their profile." />
+          )
+        }
+        renderItem={({ item, index }) => (
+          <View style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+            <Face name={item.blocked_username} size={46} />
+            <Text style={[styles.name, { color: colors.text }]}>{item.blocked_username}</Text>
+            <Button kind="line" label="Unblock" accessibilityLabel={`Unblock ${item.blocked_username}`} busy={unblockingId === item.blocked} onPress={() => unblock(item.blocked)} style={styles.button} />
+          </View>
+        )}
+      />
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  loader: { marginTop: 40 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    marginBottom: 12,
-  },
-  name: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '600' },
-  unblockButton: {
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    minWidth: 86,
-    alignItems: 'center',
-  },
-  unblockText: { color: colors.primary, fontWeight: '700', fontSize: 13 },
+const styles = StyleSheet.create({
+  error: { fontSize: 16, lineHeight: 22, fontWeight: '700', marginBottom: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 78 },
+  name: { flex: 1, fontSize: 19, letterSpacing: -0.3, fontWeight: '700' },
+  button: { minHeight: 46, minWidth: 104 },
 });

@@ -1,22 +1,18 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { getToken } from "../../utils/tokenStorage";
-import { useCallback, useRef, useState, useMemo } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  SafeAreaView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { Text, TextInput } from "../../components/Type";
-import { type Palette, withAlpha } from "../../constants/theme";
-import { useTheme } from "../../hooks/useTheme";
+import { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
+import Animated, { FadeInUp } from "react-native-reanimated";
+import { useStill } from "../../hooks/useStill";
 import BackButton from "../../components/BackButton";
+import { Face, Loading, Screen } from "../../components/Page";
+import Press from "../../components/Press";
+import { AMBER, INK } from "../../components/Ticket";
+import { Text, TextInput } from "../../components/Type";
 import { API_BASE_URL } from "../../config/api";
-import { fetchWithTimeout } from '../../utils/http';
+import { useTheme } from "../../hooks/useTheme";
+import { fetchWithTimeout } from "../../utils/http";
+import { getToken } from "../../utils/tokenStorage";
 
 type Message = {
   id: number;
@@ -39,7 +35,7 @@ function formatTime(dateStr: string) {
 
 export default function ConversationThreadScreen() {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const still = useStill();
   const router = useRouter();
   const { id, otherUsername, otherUserId } = useLocalSearchParams<{
     id: string;
@@ -53,6 +49,8 @@ export default function ConversationThreadScreen() {
   const [input, setInput] = useState("");
   const [sendError, setSendError] = useState("");
   const listRef = useRef<FlatList>(null);
+  // The newest message when the chat was opened.
+  const lastSeen = useRef<number | null>(null);
 
   const fetchMessages = useCallback(async () => {
     try {
@@ -62,7 +60,8 @@ export default function ConversationThreadScreen() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-      const data = await res.json();
+      const data: Message[] = await res.json();
+      if (lastSeen.current === null) lastSeen.current = data.reduce((most, m) => Math.max(most, m.id), 0);
       setMessages(data);
     } catch (err) {
       console.log("fetchMessages error:", err);
@@ -126,73 +125,55 @@ export default function ConversationThreadScreen() {
     }
   };
 
-  const renderItem = ({ item }: { item: Message }) => {
+  const renderItem = ({ item, index }: { item: Message; index: number }) => {
     const isMine = item.is_mine;
+    const before = messages[index - 1];
+    const newDay = !before || new Date(before.created_at).toDateString() !== new Date(item.created_at).toDateString();
+    const sameSide = !newDay && before?.is_mine === isMine;
+    // Only messages that arrive while the chat is open rise into place.
+    const fresh = !still && lastSeen.current !== null && item.id > lastSeen.current;
 
     return (
-      <View
-        style={[
-          styles.bubbleRow,
-          isMine ? styles.bubbleRowMine : styles.bubbleRowTheirs,
-        ]}
-      >
-        <View
-          style={[
-            styles.bubble,
-            isMine ? styles.bubbleMine : styles.bubbleTheirs,
-          ]}
+      <View>
+        {newDay ? <Text style={[styles.day, { color: colors.textMuted }]}>{dayWords(item.created_at)}</Text> : null}
+        <Animated.View
+          entering={fresh ? FadeInUp.springify().damping(15).stiffness(170) : undefined}
+          style={[styles.bubble, isMine ? styles.mine : [styles.theirs, { backgroundColor: colors.surface }], sameSide && styles.close]}
         >
-          <Text
-            style={isMine ? styles.bubbleTextMine : styles.bubbleTextTheirs}
-          >
-            {item.content}
-          </Text>
-
-          {/* Timestamp + read receipt */}
-          <View style={styles.metaRow}>
-            <Text
-              style={isMine ? styles.timeTextMine : styles.timeTextTheirs}
-            >
-              {formatTime(item.created_at)}
-            </Text>
-            {isMine && (
-              <Text
-                style={styles.readReceipt}
-                accessibilityLabel={item.is_read ? "Read" : "Sent"}
-              >
-                {item.is_read ? "✓✓" : "✓"}
-              </Text>
-            )}
+          <Text style={[styles.words, { color: isMine ? INK : colors.text }]}>{item.content}</Text>
+          <View style={styles.meta}>
+            <Text style={[styles.time, { color: isMine ? "#5A3C05" : colors.textMuted }]}>{formatTime(item.created_at)}</Text>
+            {isMine ? (
+              <Ionicons name={item.is_read ? "checkmark-done" : "checkmark"} size={16} color="#5A3C05" accessibilityLabel={item.is_read ? "Read" : "Sent"} />
+            ) : null}
           </View>
-        </View>
+        </Animated.View>
       </View>
     );
   };
 
+  const canSend = !!input.trim() && !sending;
+
   return (
-    <SafeAreaView style={styles.safe}>
-      {/* Header */}
-      <View style={styles.header}>
-        <BackButton />
-
-        <TouchableOpacity accessibilityRole="button"
-          accessibilityLabel={`${otherUsername ?? "Chat"}. View profile`}
-          onPress={handleViewProfile}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.title}>{otherUsername ?? "Chat"}</Text>
-          {otherUserId && (
-            <Text style={styles.viewProfile}>View Profile →</Text>
-          )}
-        </TouchableOpacity>
-
-        <View style={{ width: 60 }} />
+    <Screen>
+      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+        <View style={styles.headerIn}>
+          <BackButton />
+          <Press
+            disabled={!otherUserId}
+            accessibilityLabel={`${otherUsername ?? "Chat"}. See profile`}
+            onPress={handleViewProfile}
+            style={styles.person}
+          >
+            <Face name={otherUsername} size={40} />
+            <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>{otherUsername ?? "Chat"}</Text>
+            {otherUserId ? <Ionicons name="chevron-forward" size={20} color={colors.textMuted} /> : null}
+          </Press>
+        </View>
       </View>
 
-      {loading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
+      {loading && messages.length === 0 ? (
+        <Loading />
       ) : (
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -204,145 +185,65 @@ export default function ConversationThreadScreen() {
             data={messages}
             keyExtractor={(item) => String(item.id)}
             renderItem={renderItem}
-            contentContainerStyle={{ padding: 16, paddingBottom: 8 }}
-            onContentSizeChange={() =>
-              listRef.current?.scrollToEnd({ animated: false })
-            }
-            onFocus={() =>
-              setTimeout(
-                () => listRef.current?.scrollToEnd({ animated: true }),
-                300
-              )
-            }
+            contentContainerStyle={styles.list}
+            ListEmptyComponent={<Text style={[styles.day, { color: colors.textMuted }]}>Say hello to {otherUsername ?? "them"}.</Text>}
+            onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
+            onFocus={() => setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 300)}
           />
 
           {sendError ? (
-            <Text style={styles.sendError} accessibilityRole="alert">
+            <Text style={[styles.sendError, { color: colors.danger }]} accessibilityRole="alert">
               {sendError}
             </Text>
           ) : null}
 
-          <View style={styles.inputBar}>
+          <View style={[styles.bar, { borderTopColor: colors.border }]}>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
               value={input}
               onChangeText={setInput}
-              placeholder="Type a message..."
+              placeholder="Write a message"
               accessibilityLabel="Message"
               placeholderTextColor={colors.textMuted}
               multiline
-              onFocus={() =>
-                setTimeout(
-                  () => listRef.current?.scrollToEnd({ animated: true }),
-                  300
-                )
-              }
+              onFocus={() => setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 300)}
             />
-            <TouchableOpacity accessibilityRole="button"
-              accessibilityLabel="Send message"
-              style={[
-                styles.sendButton,
-                (!input.trim() || sending) && styles.sendButtonDisabled,
-              ]}
-              onPress={handleSend}
-              disabled={!input.trim() || sending}
-            >
-              <Text style={styles.sendButtonText}>
-                {sending ? "..." : "Send"}
-              </Text>
-            </TouchableOpacity>
+            <Press accessibilityLabel="Send message" depth={0.88} style={[styles.send, !canSend && styles.sendOff]} onPress={handleSend} disabled={!canSend}>
+              {sending ? <ActivityIndicator color={INK} /> : <Ionicons name="arrow-up" size={26} color={INK} />}
+            </Press>
           </View>
         </KeyboardAvoidingView>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-  },
-  backText: { color: colors.primary, fontSize: 15, fontWeight: "600" },
-  title: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: colors.text,
-    textAlign: "center",
-  },
-  viewProfile: {
-    fontSize: 11,
-    color: colors.primary,
-    textAlign: "center",
-    marginTop: 2,
-  },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-  bubbleRow: { flexDirection: "row", marginBottom: 10 },
-  bubbleRowMine: { justifyContent: "flex-end" },
-  bubbleRowTheirs: { justifyContent: "flex-start" },
-  bubble: {
-    maxWidth: "78%",
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 6,
-  },
-  bubbleMine: { backgroundColor: colors.primary, borderBottomRightRadius: 4 },
-  bubbleTheirs: { backgroundColor: colors.surface, borderBottomLeftRadius: 4 },
-  bubbleTextMine: { color: colors.onPrimary, fontSize: 15, fontWeight: "500" },
-  bubbleTextTheirs: { color: colors.text, fontSize: 15 },
-  metaRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    marginTop: 4,
-    gap: 4,
-  },
-  timeTextMine: { fontSize: 10, color: withAlpha(colors.onPrimary, 0.85) },
-  timeTextTheirs: { fontSize: 10, color: colors.textMuted },
-  readReceipt: {
-    fontSize: 11,
-    color: withAlpha(colors.onPrimary, 0.85),
-    fontWeight: "700",
-  },
-  inputBar: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    paddingBottom: 16,
-    borderTopWidth: 1,
-    borderTopColor: colors.surface,
-    backgroundColor: colors.background,
-  },
-  input: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    borderRadius: 22,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    maxHeight: 120,
-    minHeight: 46,
-    marginRight: 10,
-    fontSize: 15,
-  },
-  sendButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 22,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    minHeight: 46,
-    justifyContent: "center",
-  },
-  sendError: { color: colors.danger, fontSize: 13, paddingHorizontal: 16, paddingBottom: 6 },
-  sendButtonDisabled: { opacity: 0.4 },
-  sendButtonText: { color: colors.onPrimary, fontSize: 15, fontWeight: "700" },
+function dayWords(at: string): string {
+  const day = new Date(at);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (day.toDateString() === today.toDateString()) return "Today";
+  if (day.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+}
+
+const styles = StyleSheet.create({
+  header: { borderBottomWidth: 1 },
+  headerIn: { width: "100%", maxWidth: 680, alignSelf: "center", flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 8 },
+  person: { flex: 1, flexDirection: "row", alignItems: "center", gap: 11, minHeight: 48 },
+  name: { fontSize: 21, letterSpacing: -0.5, fontWeight: "700", flexShrink: 1 },
+  list: { width: "100%", maxWidth: 680, alignSelf: "center", padding: 16, paddingBottom: 10 },
+  day: { fontSize: 14, textAlign: "center", marginTop: 14, marginBottom: 12 },
+  bubble: { maxWidth: "80%", borderRadius: 20, paddingHorizontal: 15, paddingTop: 10, paddingBottom: 7, marginTop: 12 },
+  close: { marginTop: 4 },
+  mine: { alignSelf: "flex-end", backgroundColor: AMBER, borderBottomRightRadius: 5 },
+  theirs: { alignSelf: "flex-start", borderBottomLeftRadius: 5 },
+  words: { fontSize: 17, lineHeight: 23 },
+  meta: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 4, marginTop: 2 },
+  time: { fontSize: 12 },
+  sendError: { width: "100%", maxWidth: 680, alignSelf: "center", fontSize: 15, paddingHorizontal: 16, paddingBottom: 8 },
+  bar: { width: "100%", maxWidth: 680, alignSelf: "center", flexDirection: "row", alignItems: "flex-end", gap: 9, paddingHorizontal: 16, paddingVertical: 11, borderTopWidth: 1 },
+  input: { flex: 1, minWidth: 0, minHeight: 50, maxHeight: 130, borderRadius: 25, borderWidth: 1.5, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, fontSize: 17 },
+  send: { width: 50, height: 50, borderRadius: 25, backgroundColor: AMBER, alignItems: "center", justifyContent: "center" },
+  sendOff: { opacity: 0.4 },
 });

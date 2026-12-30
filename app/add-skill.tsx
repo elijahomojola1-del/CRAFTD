@@ -1,49 +1,26 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { getToken } from "../utils/tokenStorage";
-import { useEffect, useState, useMemo } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { useEffect, useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Button, column, Empty, Head, Loading, Screen } from "../components/Page";
+import Press from "../components/Press";
+import { AMBER, INK } from "../components/Ticket";
 import { Text, TextInput } from "../components/Type";
-import { type Palette } from "../constants/theme";
+import { API_BASE_URL } from "../config/api";
+import { TRADE_LIST } from "../constants/trades";
 import { useTheme } from "../hooks/useTheme";
-import BackButton from "../components/BackButton";
 import { Alert } from "../utils/alert";
 import { apiErrorMessage, apiRequest } from "../utils/api";
+import { fetchWithTimeout } from "../utils/http";
+import { getToken } from "../utils/tokenStorage";
 import { appendImage } from "../utils/upload";
-import { API_BASE_URL } from "../config/api";
-import { fetchWithTimeout } from '../utils/http';
-
-const CATEGORIES = [
-  { value: "design", label: "Design" },
-  { value: "development", label: "Development" },
-  { value: "writing", label: "Writing" },
-  { value: "tutoring", label: "Tutoring" },
-  { value: "marketing", label: "Marketing" },
-  { value: "business_support", label: "Business Support" },
-  { value: "home_repairs", label: "Home Repairs" },
-  { value: "cleaning", label: "Cleaning" },
-  { value: "construction", label: "Construction" },
-  { value: "automotive", label: "Automotive" },
-  { value: "beauty_fashion", label: "Beauty & Fashion" },
-  { value: "events", label: "Events" },
-  { value: "transport_errands", label: "Transport & Errands" },
-  { value: "health_fitness", label: "Health & Fitness" },
-  { value: "other", label: "Other" },
-];
 
 const MAX_GIGS = 3;
 
 export default function AddSkillScreen() {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   // With an id this screen edits that skill; without one it adds a new skill.
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -175,259 +152,117 @@ export default function AddSkillScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={styles.centered}>
-          <ActivityIndicator color={colors.primary} size="large" />
-        </View>
-      </SafeAreaView>
+      <Screen><Loading /></Screen>
     );
   }
 
   const photo = pickedImage || existingImage;
 
+  const boxed = [styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }];
+  const label = (words: string) => <Text style={[styles.label, { color: colors.textSecondary }]}>{words}</Text>;
+
+  if (limitReached) {
+    return (
+      <Screen>
+        <View style={column}>
+          <Head title="Add a skill" />
+          <Empty icon="hammer" title={`You have ${MAX_GIGS} skills already`} sub="That is the most one person can list. Delete one to add another." action="See my skills" onAction={() => router.replace("/skills")} />
+        </View>
+      </Screen>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <BackButton />
-          <Text style={styles.title} accessibilityRole="header">
-            {isEditing ? "Edit Skill" : "Add a Skill"}
-          </Text>
-          <View style={{ width: 50 }} />
-        </View>
+    <Screen>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView contentContainerStyle={column} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <Head title={isEditing ? "Edit your skill" : "What can you do?"} />
 
-        {isEditing ? null : limitReached ? (
-          <View style={styles.limitBanner}>
-            <Text style={styles.limitTitle}>You&apos;ve reached your skill limit</Text>
-            <Text style={styles.limitSub}>
-              Each profile can have up to {MAX_GIGS} skills. Open one in My Skills and delete it to add a new one.
-            </Text>
-          </View>
-        ) : (
-          <Text style={styles.limitCounter}>
-            {gigCount} / {MAX_GIGS} skills used
-          </Text>
-        )}
+          <Press
+            depth={0.985}
+            accessibilityLabel={photo ? "Change the photo for this skill" : "Add a photo for this skill"}
+            style={[styles.photoBox, !photo && styles.photoNone]}
+            onPress={pickImage}
+          >
+            {photo ? (
+              <>
+                <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessible accessibilityLabel="Skill photo" />
+                <View style={styles.change}><Ionicons name="camera" size={18} color={INK} /><Text style={styles.changeText}>Change</Text></View>
+              </>
+            ) : (
+              <>
+                <Ionicons name="camera" size={36} color={INK} />
+                <Text style={styles.photoText}>Add a photo of your work</Text>
+              </>
+            )}
+          </Press>
 
-        <Text style={styles.label}>Photo</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={photo ? "Change the photo for this skill" : "Add a photo for this skill"}
-          style={[styles.photoBox, limitReached && styles.inputDisabled]}
-          onPress={pickImage}
-          disabled={limitReached}
-        >
-          {photo ? (
-            <Image source={{ uri: photo }} style={styles.photo} accessible accessibilityLabel="Skill photo" />
-          ) : (
-            <Text style={styles.photoHint}>+ Add a photo of your work</Text>
-          )}
-        </TouchableOpacity>
-        {photo ? <Text style={styles.photoChange}>Tap the photo to change it</Text> : null}
+          {label("Name of the skill")}
+          <TextInput style={boxed} placeholder="Suits and native wear" accessibilityLabel="Skill title" returnKeyType="next" placeholderTextColor={colors.textMuted} value={title} onChangeText={setTitle} maxLength={120} />
 
-        <Text style={styles.label}>Title</Text>
-        <TextInput
-          style={[styles.input, limitReached && styles.inputDisabled]}
-          placeholder="e.g. Custom Suit Tailoring"
-          accessibilityLabel="Skill title"
-          returnKeyType="next"
-          placeholderTextColor={colors.textMuted}
-          value={title}
-          onChangeText={setTitle}
-          editable={!limitReached}
-          maxLength={120}
-        />
+          {label("What you do")}
+          <TextInput style={[...boxed, styles.tall]} placeholder="Tell people what they get" accessibilityLabel="Description" placeholderTextColor={colors.textMuted} value={description} onChangeText={setDescription} multiline />
 
-        <Text style={styles.label}>Description</Text>
-        <TextInput
-          style={[styles.input, styles.textArea, limitReached && styles.inputDisabled]}
-          placeholder="Describe what you offer..."
-          accessibilityLabel="Description"
-          placeholderTextColor={colors.textMuted}
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          numberOfLines={4}
-          editable={!limitReached}
-        />
-
-        <Text style={styles.label}>Category</Text>
-        <View style={styles.grid}>
-          {CATEGORIES.map((cat) => {
-            const selected = category === cat.value;
-            return (
-              <TouchableOpacity accessibilityRole="button"
-                key={cat.value}
-                accessibilityState={{ selected, disabled: limitReached }}
-                style={[styles.tile, selected && styles.tileSelected]}
-                onPress={() => !limitReached && setCategory(cat.value)}
-                disabled={limitReached}
-              >
-                <Text
-                  style={[
-                    styles.tileText,
-                    selected && styles.tileTextSelected,
-                  ]}
+          {label("Kind of work")}
+          <View style={styles.trades} accessibilityRole="radiogroup">
+            {TRADE_LIST.map((trade) => {
+              const selected = category === trade.slug;
+              return (
+                <Press
+                  key={trade.slug}
+                  accessibilityRole="radio"
+                  accessibilityLabel={trade.name}
+                  accessibilityState={{ selected, checked: selected }}
+                  onPress={() => setCategory(trade.slug)}
+                  style={[styles.trade, { borderColor: selected ? AMBER : colors.border, backgroundColor: selected ? AMBER : "transparent" }]}
                 >
-                  {cat.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+                  <Ionicons name={trade.icon} size={18} color={selected ? INK : colors.primary} />
+                  <Text style={[styles.tradeText, { color: selected ? INK : colors.text }]}>{trade.name}</Text>
+                </Press>
+              );
+            })}
+          </View>
 
-        <Text style={styles.label}>Location</Text>
-        <TextInput
-          style={[styles.input, limitReached && styles.inputDisabled]}
-          placeholder="e.g. Lagos"
-          accessibilityLabel="Location"
-          returnKeyType="done"
-          placeholderTextColor={colors.textMuted}
-          value={location}
-          onChangeText={setLocation}
-          editable={!limitReached}
-          maxLength={120}
-        />
+          {label("Where you work")}
+          <TextInput style={boxed} placeholder="Yaba, Lagos" accessibilityLabel="Location" returnKeyType="done" placeholderTextColor={colors.textMuted} value={location} onChangeText={setLocation} maxLength={120} />
 
-        <Text style={styles.label}>Starting price (optional)</Text>
-        <View style={[styles.priceRow, limitReached && styles.inputDisabled]}>
-          <Text style={styles.pricePrefix}>₦</Text>
-          <TextInput
-            style={styles.priceInput}
-            placeholder="e.g. 15000"
-            accessibilityLabel="Starting price in naira, optional"
-            accessibilityHint="Leave empty to agree the price in chat"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="number-pad"
-            value={startingPrice}
-            onChangeText={(t) => setStartingPrice(t.replace(/[^0-9]/g, "").slice(0, 9))}
-            editable={!limitReached}
-          />
-        </View>
-        <Text style={styles.priceHint}>Shown as &quot;Starting from&quot;. Leave empty to agree the price in chat.</Text>
+          {label("Starting price, if you have one")}
+          <View style={[styles.priceBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.naira, { color: colors.text }]}>₦</Text>
+            <TextInput
+              style={[styles.priceInput, { color: colors.text }]}
+              placeholder="15000"
+              accessibilityLabel="Starting price in naira, optional"
+              accessibilityHint="Leave empty to agree the price in chat"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
+              value={startingPrice}
+              onChangeText={(t) => setStartingPrice(t.replace(/[^0-9]/g, "").slice(0, 9))}
+            />
+          </View>
 
-        {error ? (
-          <Text style={styles.errorText} accessibilityRole="alert">
-            {error}
-          </Text>
-        ) : null}
-
-        <TouchableOpacity accessibilityRole="button"
-          style={[
-            styles.submitButton,
-            (submitting || limitReached) && styles.submitButtonDisabled,
-          ]}
-          onPress={handleSubmit}
-          disabled={submitting || limitReached}
-        >
-          {submitting ? (
-            <ActivityIndicator color={colors.onPrimary} />
-          ) : (
-            <Text style={styles.submitButtonText}>
-              {limitReached ? "Limit Reached" : isEditing ? "Save Changes" : "Post Skill"}
-            </Text>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+          {error ? <Text style={[styles.error, { color: colors.danger }]} accessibilityRole="alert">{error}</Text> : null}
+          <Button label={isEditing ? "Save" : "Post this skill"} busy={submitting} onPress={handleSubmit} style={{ marginTop: 24 }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-  container: { padding: 20, paddingBottom: 40 },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  title: { fontSize: 18, fontWeight: "700", color: colors.text },
-  limitCounter: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: "600",
-    marginBottom: 8,
-  },
-  limitBanner: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    padding: 16,
-    marginBottom: 16,
-  },
-  limitTitle: { color: colors.primary, fontSize: 15, fontWeight: "700", marginBottom: 6 },
-  limitSub: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
-  label: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: "600",
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  photoBox: {
-    height: 170,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderStyle: "dashed",
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  photo: { width: "100%", height: "100%" },
-  photoHint: { color: colors.primary, fontSize: 14, fontWeight: "600" },
-  photoChange: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
-  input: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: colors.text,
-    fontSize: 15,
-  },
-  inputDisabled: { opacity: 0.4 },
-  priceRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    paddingLeft: 14,
-  },
-  pricePrefix: { color: colors.textSecondary, fontSize: 15, fontWeight: "600" },
-  priceInput: { flex: 1, paddingHorizontal: 8, paddingVertical: 12, color: colors.text, fontSize: 15 },
-  priceHint: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
-  textArea: { height: 100, textAlignVertical: "top" },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  tile: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.surface,
-  },
-  tileSelected: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  tileText: { color: colors.text, fontSize: 13, fontWeight: "500" },
-  tileTextSelected: { color: colors.onPrimary, fontWeight: "700" },
-  errorText: { color: colors.danger, fontSize: 14, marginTop: 20 },
-  submitButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 16,
-    alignItems: "center",
-    marginTop: 24,
-  },
-  submitButtonDisabled: { opacity: 0.6 },
-  submitButtonText: { color: colors.onPrimary, fontWeight: "700", fontSize: 15 },
+const styles = StyleSheet.create({
+  photoBox: { height: 210, borderRadius: 20, overflow: "hidden", alignItems: "center", justifyContent: "center", gap: 8 },
+  photoNone: { height: 150, backgroundColor: AMBER },
+  photoText: { color: INK, fontSize: 19, letterSpacing: -0.3, fontWeight: "700" },
+  change: { position: "absolute", right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: AMBER, borderRadius: 12, minHeight: 44, paddingHorizontal: 14 },
+  changeText: { color: INK, fontSize: 16, fontWeight: "700" },
+  label: { fontSize: 16, fontWeight: "700", marginTop: 20, marginBottom: 7 },
+  input: { minHeight: 54, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 13, fontSize: 17 },
+  tall: { minHeight: 112, lineHeight: 23, textAlignVertical: "top" },
+  trades: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  trade: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 7, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 13 },
+  tradeText: { fontSize: 16, fontWeight: "700" },
+  priceBox: { flexDirection: "row", alignItems: "center", minHeight: 54, borderRadius: 14, borderWidth: 1.5, paddingLeft: 16 },
+  naira: { fontSize: 18, fontWeight: "700" },
+  priceInput: { flex: 1, minWidth: 0, minHeight: 50, paddingHorizontal: 8, fontSize: 17 },
+  error: { fontSize: 16, lineHeight: 22, fontWeight: "700", marginTop: 20 },
 });

@@ -1,20 +1,15 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
-import { getToken } from "../utils/tokenStorage";
-import { useCallback, useEffect, useState, useMemo } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { column, Empty, Face, Head, Loading, Screen, useRise } from "../components/Page";
+import Press from "../components/Press";
 import { Text } from "../components/Type";
-import { type Palette } from "../constants/theme";
-import { useTheme } from "../hooks/useTheme";
-import BackButton from "../components/BackButton";
 import { API_BASE_URL } from "../config/api";
-import { fetchWithTimeout } from '../utils/http';
+import { useTheme } from "../hooks/useTheme";
+import { fetchWithTimeout } from "../utils/http";
+import { getToken } from "../utils/tokenStorage";
 
 interface NearbyProvider {
   id: number;
@@ -28,16 +23,18 @@ interface NearbyProvider {
 
 export default function NearbyProvidersScreen() {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const rise = useRise();
   const router = useRouter();
   const [providers, setProviders] = useState<NearbyProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noPlace, setNoPlace] = useState(false);
 
   const fetchNearby = useCallback(async () => {
     try {
       setError(null);
+      setNoPlace(false);
       const token = await getToken();
 
       const profileRes = await fetchWithTimeout(`${API_BASE_URL}/app/profile/`, {
@@ -52,7 +49,7 @@ export default function NearbyProvidersScreen() {
       const { latitude, longitude } = profileData;
 
       if (!latitude || !longitude) {
-        setError("Your location isn't set yet. Enable location in your profile first.");
+        setNoPlace(true);
         setProviders([]);
         return;
       }
@@ -86,103 +83,61 @@ export default function NearbyProvidersScreen() {
     fetchNearby();
   };
 
-  const renderItem = ({ item }: { item: NearbyProvider }) => (
-    <TouchableOpacity accessibilityRole="button"
-      style={styles.card}
-      onPress={() => router.push({ pathname: "/provider/[id]", params: { id: item.id } })}
-    >
-      <View style={styles.cardHeader}>
-        <Text style={styles.username}>{item.username}</Text>
-        {item.is_verified && (
-          <View style={styles.verifiedBadge}>
-            <Text style={styles.verifiedText}>Verified</Text>
+  const renderItem = ({ item, index }: { item: NearbyProvider; index: number }) => (
+    <Animated.View entering={rise(index)}>
+      <Press
+        depth={0.985}
+        accessibilityLabel={`${item.username}, ${item.distance_km.toFixed(1)} kilometres away`}
+        style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
+        onPress={() => router.push({ pathname: "/provider/[id]", params: { id: item.id } })}
+      >
+        <Face name={item.username} />
+        <View style={styles.words}>
+          <View style={styles.line}>
+            <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>{item.username}</Text>
+            {item.is_verified ? <Ionicons name="checkmark-circle" size={18} color={colors.success} accessibilityLabel="Verified" /> : null}
           </View>
-        )}
-      </View>
-      {item.bio ? <Text style={styles.bio}>{item.bio}</Text> : null}
-      <Text style={styles.location}>{item.city}, {item.state}</Text>
-      <Text style={styles.distance}>{item.distance_km.toFixed(1)} km away</Text>
-    </TouchableOpacity>
+          {item.bio ? <Text style={[styles.bio, { color: colors.textSecondary }]} numberOfLines={2}>{item.bio}</Text> : null}
+          <Text style={[styles.bio, { color: colors.textSecondary }]}>{[item.city, item.state].filter(Boolean).join(", ")}</Text>
+        </View>
+        <View style={styles.far}>
+          <Text style={[styles.km, { color: colors.text }]}>{item.distance_km.toFixed(1)}</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 14 }}>km</Text>
+        </View>
+      </Press>
+    </Animated.View>
   );
 
   return (
-    <View style={styles.safe}>
-      <View style={styles.header}>
-        <BackButton />
-        <Text style={styles.title} accessibilityRole="header">Nearby Tradespeople</Text>
-        <View style={{ width: 40 }} />
-      </View>
-
-      {loading ? (
-        <View style={styles.emptyState}>
-          <ActivityIndicator color={colors.primary} size="large" />
-        </View>
-      ) : (
-        <FlatList
-          data={providers}
-          keyExtractor={(item) => String(item.id)}
-          renderItem={renderItem}
-          contentContainerStyle={styles.list}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={colors.primary}
-            />
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyText}>
-                {error || "No providers found nearby."}
-              </Text>
-            </View>
-          }
-        />
-      )}
-    </View>
+    <Screen>
+      <FlatList
+        data={providers}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderItem}
+        contentContainerStyle={column}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        ListHeaderComponent={<Head title="Near me" />}
+        ListEmptyComponent={
+          loading ? <Loading /> : noPlace ? (
+            <Empty icon="location" title="We don't know where you are" sub="Open Home and allow your location, then come back here." action="Go to Home" onAction={() => router.replace("/home")} />
+          ) : error ? (
+            <Empty icon="cloud-offline" title="Couldn't load people near you" sub="Check your connection and try again." action="Try again" onAction={onRefresh} />
+          ) : (
+            <Empty icon="location" title="Nobody close by yet" sub="We looked within 30 km of you." action="See all trades" onAction={() => router.push("/categories")} />
+          )
+        }
+      />
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  backText: { color: colors.primary, fontSize: 15, fontWeight: "600" },
-  title: { fontSize: 18, fontWeight: "700", color: colors.text },
-  emptyState: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 30,
-    paddingTop: 60,
-  },
-  emptyText: { color: colors.textMuted, fontSize: 14, textAlign: "center" },
-  list: { paddingHorizontal: 20, paddingBottom: 40 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    padding: 16,
-    marginBottom: 12,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  username: { fontSize: 16, fontWeight: "700", color: colors.text },
-  verifiedBadge: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  verifiedText: { fontSize: 11, fontWeight: "700", color: colors.onPrimary },
-  bio: { fontSize: 14, color: colors.textSecondary, marginTop: 6 },
-  location: { fontSize: 13, color: colors.textMuted, marginTop: 8 },
-  distance: { fontSize: 13, color: colors.primary, fontWeight: "700", marginTop: 4 },
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 88, paddingVertical: 14 },
+  words: { flex: 1, gap: 3 },
+  line: { flexDirection: "row", alignItems: "center", gap: 6 },
+  name: { fontSize: 20, letterSpacing: -0.4, fontWeight: "700", flexShrink: 1 },
+  bio: { fontSize: 16, lineHeight: 21 },
+  far: { alignItems: "flex-end" },
+  km: { fontSize: 26, letterSpacing: -0.8, fontWeight: "700" },
 });

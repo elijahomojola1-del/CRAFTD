@@ -1,20 +1,15 @@
-import { useCallback, useState, useMemo } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
-import { getToken } from "../utils/tokenStorage";
-import {
-  ActivityIndicator,
-  FlatList,
-  SafeAreaView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { useCallback, useState } from "react";
+import { FlatList, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { column, Empty, Face, Head, Loading, Screen, useRise } from "../components/Page";
+import Press from "../components/Press";
+import { AMBER, INK } from "../components/Ticket";
 import { Text } from "../components/Type";
-import BackButton from "../components/BackButton";
-import { type Palette } from "../constants/theme";
-import { useTheme } from "../hooks/useTheme";
 import { API_BASE_URL } from "../config/api";
-import { fetchWithTimeout } from '../utils/http';
+import { useTheme } from "../hooks/useTheme";
+import { fetchWithTimeout } from "../utils/http";
+import { getToken } from "../utils/tokenStorage";
 
 type Conversation = {
   id: number;
@@ -27,7 +22,7 @@ type Conversation = {
 
 export default function MessagesScreen() {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const rise = useRise();
   const router = useRouter();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,139 +55,84 @@ export default function MessagesScreen() {
     }, [fetchConversations])
   );
 
-  const renderItem = ({ item }: { item: Conversation }) => (
-    <TouchableOpacity accessibilityRole="button"
-      style={styles.row}
-      onPress={() =>
-        router.push({
-          pathname: "/conversation/[id]",
-          params: {
-            id: String(item.id),
-            otherUsername: item.other_username,
-            otherUserId: String(item.other_user_id), // ← added
-          },
-        })
-      }
-    >
-      <View style={styles.avatar}>
-        <Text style={styles.avatarText}>
-          {item.other_username?.[0]?.toUpperCase() ?? "?"}
-        </Text>
-      </View>
-
-      <View style={styles.rowContent}>
-        <View style={styles.rowTop}>
-          <Text style={styles.name}>{item.other_username}</Text>
-          {item.unread_count > 0 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{item.unread_count}</Text>
+  const renderItem = ({ item, index }: { item: Conversation; index: number }) => {
+    const unread = item.unread_count > 0;
+    return (
+      <Animated.View entering={rise(index)}>
+        <Press
+          depth={0.985}
+          accessibilityLabel={`${item.other_username}${unread ? `, ${item.unread_count} unread` : ""}. ${item.last_message?.content ?? "No messages yet"}`}
+          style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
+          onPress={() =>
+            router.push({
+              pathname: "/conversation/[id]",
+              params: {
+                id: String(item.id),
+                otherUsername: item.other_username,
+                otherUserId: String(item.other_user_id),
+              },
+            })
+          }
+        >
+          <Face name={item.other_username} />
+          <View style={styles.words}>
+            <View style={styles.top}>
+              <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>{item.other_username}</Text>
+              <Text style={[styles.time, { color: colors.textMuted }]}>{when(item.last_message?.created_at)}</Text>
             </View>
-          )}
-        </View>
-        <Text style={styles.preview} numberOfLines={1}>
-          {item.last_message?.content ?? "No messages yet"}
-        </Text>
-      </View>
-    </TouchableOpacity>
-  );
+            <View style={styles.top}>
+              <Text style={[styles.preview, { color: unread ? colors.text : colors.textSecondary }, unread && styles.strong]} numberOfLines={1}>
+                {item.last_message?.content ?? "No messages yet"}
+              </Text>
+              {unread ? <View style={styles.badge}><Text style={styles.badgeText}>{item.unread_count}</Text></View> : null}
+            </View>
+          </View>
+        </Press>
+      </Animated.View>
+    );
+  };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <BackButton />
-        <Text style={styles.title} accessibilityRole="header">Messages</Text>
-        <View style={{ width: 50 }} />
-      </View>
-
-      {loading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
-      ) : error ? (
-        <View style={styles.centered}>
-          <Text style={styles.emptySub}>{error}</Text>
-        </View>
-      ) : conversations.length === 0 ? (
-        <View style={styles.centered}>
-          <Text style={styles.emptyIcon}>💬</Text>
-          <Text style={styles.emptyTitle}>No messages yet</Text>
-          <Text style={styles.emptySub}>
-            Conversations will appear here
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={conversations}
-          keyExtractor={(item) => String(item.id)}
-          renderItem={renderItem}
-          contentContainerStyle={{ paddingHorizontal: 20 }}
-          onRefresh={fetchConversations}
-          refreshing={loading}
-        />
-      )}
-    </SafeAreaView>
+    <Screen>
+      <FlatList
+        data={conversations}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderItem}
+        contentContainerStyle={column}
+        showsVerticalScrollIndicator={false}
+        onRefresh={fetchConversations}
+        refreshing={loading && conversations.length > 0}
+        ListHeaderComponent={<Head title="Messages" />}
+        ListEmptyComponent={
+          loading ? <Loading /> : error ? (
+            <Empty icon="cloud-offline" title="Couldn't load your messages" sub="Check your connection and try again." action="Try again" onAction={fetchConversations} />
+          ) : (
+            <Empty icon="chatbubbles" title="No messages yet" sub="You can chat once a booking is accepted." action="See my bookings" onAction={() => router.push("/my-bookings")} />
+          )
+        }
+      />
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
-  },
-  backText: { color: colors.primary, fontSize: 15, fontWeight: "600" },
-  title: { fontSize: 18, fontWeight: "700", color: colors.text },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 40,
-  },
-  emptyIcon: { fontSize: 48, marginBottom: 16 },
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: "600",
-    color: colors.text,
-    marginBottom: 6,
-  },
-  emptySub: { fontSize: 13, color: colors.textMuted, textAlign: "center" },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surface,
-  },
-  avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.primary,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 12,
-  },
-  avatarText: { color: colors.onPrimary, fontWeight: "700", fontSize: 18 },
-  rowContent: { flex: 1 },
-  rowTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  name: { color: colors.text, fontSize: 15, fontWeight: "600" },
-  preview: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
-  badge: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    minWidth: 20,
-    height: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 5,
-  },
-  badgeText: { color: colors.onPrimary, fontSize: 11, fontWeight: "700" },
+// Today shows the time, this week the day, anything older the date.
+function when(at?: string): string {
+  if (!at) return "";
+  const day = new Date(at);
+  const now = new Date();
+  if (day.toDateString() === now.toDateString()) return day.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (now.getTime() - day.getTime() < 6 * 86400000) return day.toLocaleDateString("en-GB", { weekday: "short" });
+  return day.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 84, paddingVertical: 12 },
+  words: { flex: 1, gap: 3 },
+  top: { flexDirection: "row", alignItems: "center", gap: 10 },
+  name: { flex: 1, fontSize: 19, letterSpacing: -0.3, fontWeight: "700" },
+  time: { fontSize: 14 },
+  preview: { flex: 1, fontSize: 16 },
+  strong: { fontWeight: "700" },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: AMBER, alignItems: "center", justifyContent: "center" },
+  badgeText: { color: INK, fontSize: 13, fontWeight: "700" },
 });

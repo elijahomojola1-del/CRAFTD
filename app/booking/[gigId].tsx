@@ -1,26 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState, useMemo } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { Text, TextInput } from '../../components/Type';
-import { type Palette } from '../../constants/theme';
-import { useTheme } from '../../hooks/useTheme';
-import BackButton from '../../components/BackButton';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import DateStrip from '../../components/DateStrip';
-import { Alert } from '../../utils/alert';
+import { Button, column, Empty, Head, Screen } from '../../components/Page';
+import Ticket, { INK, INK_SOFT, PAPER, type TicketHandle } from '../../components/Ticket';
+import { Text, TextInput } from '../../components/Type';
+import { useTheme } from '../../hooks/useTheme';
 import { apiRequest } from '../../utils/api';
 
 export default function BookingScreen() {
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const { colors, scheme } = useTheme();
   const router = useRouter();
   const { gigId, gigTitle } = useLocalSearchParams<{
     gigId: string;
@@ -32,10 +21,13 @@ export default function BookingScreen() {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
+  const ticket = useRef<TicketHandle>(null);
 
   const handleSubmit = async () => {
     if (!proposedDate) {
-      setError('Pick a date for the job.');
+      setError('Pick a day for the job.');
+      ticket.current?.shake();
       return;
     }
 
@@ -55,92 +47,82 @@ export default function BookingScreen() {
 
     if (!result.ok) {
       setError(result.error);
+      ticket.current?.shake();
       return;
     }
 
-    Alert.alert('Request sent', 'Your booking request has been sent.', [
-      { text: 'OK', onPress: () => router.back() },
-    ]);
+    await ticket.current?.tear();
+    setSent(true);
   };
 
-  return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <BackButton />
-      </View>
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={styles.title} accessibilityRole="header">Book This Gig</Text>
-          <Text style={styles.gigTitle}>{gigTitle}</Text>
-          <Text style={styles.gigPrice}>Price negotiable — discuss with provider</Text>
-
-          <Text style={styles.label}>Proposed Date</Text>
-          <DateStrip value={proposedDate} onChange={setProposedDate} />
-
-          <Text style={styles.label}>Message (optional)</Text>
-          <TextInput
-            style={[styles.input, styles.textArea]}
-            placeholder="Add any details for the provider..."
-            accessibilityLabel="Message to the provider, optional"
-            placeholderTextColor={colors.textMuted}
-            value={message}
-            onChangeText={setMessage}
-            multiline
-            numberOfLines={5}
+  if (sent) {
+    return (
+      <Screen>
+        <View style={column}>
+          <Head />
+          <Empty
+            icon="checkmark-circle"
+            title="Request sent"
+            sub="You can call and chat as soon as they say yes."
+            action="See my bookings"
+            onAction={() => router.replace('/my-bookings')}
           />
+        </View>
+      </Screen>
+    );
+  }
 
-          {error ? (
-            <Text style={styles.errorText} accessibilityRole="alert">
-              {error}
-            </Text>
-          ) : null}
+  const chosen = proposedDate ? new Date(`${proposedDate}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : null;
 
-          <TouchableOpacity accessibilityRole="button"
-            style={styles.submitButton}
-            onPress={handleSubmit}
-            disabled={submitting}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.onPrimary} />
-            ) : (
-              <Text style={styles.submitButtonText}>Send Booking Request</Text>
-            )}
-          </TouchableOpacity>
+  return (
+    <Screen>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={column} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <Head title="Which day?" />
+          <Ticket
+            ref={ticket}
+            behind={colors.background}
+            topColour={scheme === 'dark' ? PAPER : '#FFFFFF'}
+            top={
+              <>
+                <Text style={styles.job}>{gigTitle}</Text>
+                <View style={styles.days}>
+                  <DateStrip value={proposedDate} onChange={(day) => { setProposedDate(day); setError(''); }} />
+                </View>
+                <Text style={styles.label}>What should they know?</Text>
+                <TextInput
+                  style={styles.message}
+                  placeholder="The address, the size of the job, anything useful"
+                  accessibilityLabel="Message, optional"
+                  placeholderTextColor={INK_SOFT}
+                  selectionColor={INK}
+                  value={message}
+                  onChangeText={setMessage}
+                  multiline
+                />
+              </>
+            }
+            bottom={
+              <>
+                <Text style={styles.chosen}>{chosen ?? 'Pick a day'}</Text>
+                <Text style={styles.price}>You agree the price together, after they say yes.</Text>
+                {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
+                <Button kind="ink" label="Send request" busy={submitting} onPress={handleSubmit} />
+              </>
+            }
+          />
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  errorText: { color: colors.danger, fontSize: 14, marginTop: 16 },
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, paddingTop: 12 },
-  backButton: { color: colors.primary, fontSize: 16 },
-  content: { paddingHorizontal: 24, paddingBottom: 40 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '700', marginTop: 16, marginBottom: 4 },
-  gigTitle: { color: colors.text, fontSize: 16, marginBottom: 2 },
-  gigPrice: { color: colors.textMuted, fontSize: 14, fontStyle: 'italic', marginBottom: 24 },
-  label: { color: colors.primary, fontSize: 13, fontWeight: '700', marginBottom: 6, marginTop: 12 },
-  input: {
-    backgroundColor: colors.surface,
-    color: colors.text,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-  },
-  textArea: { height: 110, textAlignVertical: 'top' },
-  submitButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 28,
-  },
-  submitButtonText: { color: colors.onPrimary, fontSize: 16, fontWeight: '700' },
+const styles = StyleSheet.create({
+  job: { color: INK, fontSize: 24, lineHeight: 27, letterSpacing: -0.7, fontWeight: '700' },
+  days: { marginHorizontal: -22, marginTop: 16, marginBottom: 20 },
+  label: { color: INK, fontSize: 16, fontWeight: '700', marginBottom: 6 },
+  message: { minHeight: 96, color: INK, fontSize: 17, lineHeight: 23, borderBottomWidth: 2, borderBottomColor: '#CFC6B8', paddingVertical: 6, paddingHorizontal: 0, textAlignVertical: 'top' },
+  chosen: { color: INK, fontSize: 26, lineHeight: 29, letterSpacing: -0.8, fontWeight: '700' },
+  price: { color: INK, fontSize: 16, lineHeight: 22, marginTop: 4, marginBottom: 16 },
+  error: { color: '#7A1510', fontSize: 16, fontWeight: '700', marginBottom: 12 },
 });

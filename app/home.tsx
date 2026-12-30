@@ -8,13 +8,13 @@ import {
   ActivityIndicator,
   Image,
   Modal,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
-import Animated, { FadeInDown, ZoomIn, useReducedMotion } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
+import { useStill } from "../hooks/useStill";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Press from "../components/Press";
 import { AMBER, Holes, INK } from "../components/Ticket";
 import { Text, TextInput } from "../components/Type";
@@ -27,8 +27,7 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const still = useReducedMotion();
+  const still = useStill();
 
   const [showManualLocation, setShowManualLocation] = useState(false);
   const [manualCity, setManualCity] = useState("");
@@ -199,7 +198,7 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <View style={[styles.header, { paddingTop: insets.top > 0 ? 12 : 20 }]}>
+        <View style={styles.header}>
           <Text style={styles.logo} accessibilityRole="header">CRAFTD</Text>
           <Press
             accessibilityLabel={unreadCount > 0 ? `Messages, ${unreadCount} unread` : "Messages"}
@@ -241,7 +240,7 @@ export default function HomeScreen() {
 
         {isProvider && (
           <Animated.View entering={rise(2)} style={styles.statsRow}>
-            {([["Jobs done", stats.jobs_done], ["Reviews", stats.reviews]] as const).map(([label, value]) => (
+            {([[stats.jobs_done === 1 ? "Job done" : "Jobs done", stats.jobs_done], [stats.reviews === 1 ? "Review" : "Reviews", stats.reviews]] as const).map(([label, value]) => (
               <View key={label} style={styles.stat}>
                 {statsLoading ? <ActivityIndicator color={colors.primary} size="small" /> : <Text style={styles.statNumber}>{value}</Text>}
                 <Text style={styles.statLabel}>{label}</Text>
@@ -322,15 +321,15 @@ export default function HomeScreen() {
 const makeStyles = (colors: Palette) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { width: "100%", maxWidth: 560, alignSelf: "center", paddingHorizontal: 20, paddingBottom: 32 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  header: { paddingTop: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   logo: { fontSize: 22, fontWeight: "700", letterSpacing: -0.4, color: colors.text },
   messagesButton: { width: 48, height: 48, marginRight: -12, alignItems: "center", justifyContent: "center" },
   unreadBadge: { position: "absolute", top: 3, right: 1, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: AMBER, alignItems: "center", justifyContent: "center" },
   unreadBadgeText: { color: INK, fontSize: 12, fontWeight: "700" },
   greetingRow: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 14, marginBottom: 20 },
   avatarCircle: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.surface },
-  avatarPlaceholder: { alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
-  avatarInitial: { color: colors.onPrimary, fontSize: 24, fontWeight: "700" },
+  avatarPlaceholder: { alignItems: "center", justifyContent: "center", backgroundColor: AMBER },
+  avatarInitial: { color: INK, fontSize: 24, fontWeight: "700" },
   greeting: { flex: 1, color: colors.text, fontSize: 28, lineHeight: 31, letterSpacing: -0.8, fontWeight: "700" },
   hero: { borderRadius: 20 },
   heroPhoto: { height: 190, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: colors.surface },

@@ -1,18 +1,19 @@
-import { getToken } from "../utils/tokenStorage";
-import { useState, useMemo } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { Text, TextInput } from "./Type";
-import { type Palette } from "../constants/theme";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
+import { useStill } from "../hooks/useStill";
+import { API_BASE_URL } from "../config/api";
 import { useTheme } from "../hooks/useTheme";
 import { Alert } from "../utils/alert";
-import { API_BASE_URL } from "../config/api";
-import { fetchWithTimeout } from '../utils/http';
+import { fetchWithTimeout } from "../utils/http";
+import { getToken } from "../utils/tokenStorage";
+import { Button } from "./Page";
+import Press from "./Press";
+import Sheet from "./Sheet";
+import { Text, TextInput } from "./Type";
+
+const WORDS = ["Tap a star", "Bad", "Not good", "Okay", "Good", "Excellent"];
 
 interface ReviewModalProps {
   visible: boolean;
@@ -30,7 +31,7 @@ export default function ReviewModal({
   onSubmitted,
 }: ReviewModalProps) {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const still = useStill();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -86,104 +87,46 @@ export default function ReviewModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={resetAndClose}>
-      <View style={styles.overlay}>
-        <View style={styles.card}>
-          <Text style={styles.title} accessibilityRole="header">Review {revieweeName}</Text>
-          <Text style={styles.sub}>
-            How was your experience working with {revieweeName}?
-          </Text>
-
-          <View style={styles.starRow}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <TouchableOpacity accessibilityRole="button"
-                key={star}
-                accessibilityLabel={`${star} star${star === 1 ? "" : "s"}`}
-                accessibilityState={{ selected: star <= rating }}
-                onPress={() => setRating(star)}
-              >
-                <Text style={[styles.star, star <= rating && styles.starActive]}>
-                  ★
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          <TextInput
-            style={styles.input}
-            placeholder="Add a comment (optional)"
-            accessibilityLabel="Review comment, optional"
-            placeholderTextColor={colors.textMuted}
-            value={comment}
-            onChangeText={setComment}
-            multiline
-            numberOfLines={4}
-          />
-
-          <TouchableOpacity accessibilityRole="button"
-            style={styles.submitButton}
-            onPress={handleSubmit}
-            disabled={submitting}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.onPrimary} />
-            ) : (
-              <Text style={styles.submitButtonText}>Submit Review</Text>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity accessibilityRole="button" onPress={resetAndClose} disabled={submitting}>
-            <Text style={styles.cancelText}>Not now</Text>
-          </TouchableOpacity>
-        </View>
+    <Sheet visible={visible} onClose={resetAndClose} title={`How was ${revieweeName}?`}>
+      <View style={styles.stars}>
+        {[1, 2, 3, 4, 5].map((star) => {
+          const on = star <= rating;
+          return (
+            <Press
+              key={star}
+              depth={0.8}
+              accessibilityLabel={`${star} star${star === 1 ? "" : "s"}`}
+              accessibilityState={{ selected: on }}
+              onPress={() => setRating(star)}
+              style={styles.star}
+            >
+              <Animated.View key={on ? "on" : "off"} entering={still || !on ? undefined : ZoomIn.delay(star * 35).springify().damping(9)}>
+                <Ionicons name={on ? "star" : "star-outline"} size={42} color={on ? colors.primary : colors.textMuted} />
+              </Animated.View>
+            </Press>
+          );
+        })}
       </View>
-    </Modal>
+      <Text style={[styles.word, { color: rating ? colors.text : colors.textSecondary }]}>{WORDS[rating]}</Text>
+
+      <TextInput
+        style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
+        placeholder="Say more, if you like"
+        accessibilityLabel="Review comment, optional"
+        placeholderTextColor={colors.textMuted}
+        value={comment}
+        onChangeText={setComment}
+        multiline
+      />
+      <Button label="Send review" busy={submitting} onPress={handleSubmit} />
+      <Button kind="plain" label="Not now" disabled={submitting} onPress={resetAndClose} style={{ marginTop: 6 }} />
+    </Sheet>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-  card: {
-    width: "100%",
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 24,
-  },
-  title: { fontSize: 18, fontWeight: "700", color: colors.text, marginBottom: 6 },
-  sub: { fontSize: 13, color: colors.textMuted, marginBottom: 20, lineHeight: 18 },
-  starRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginBottom: 20,
-    gap: 6,
-  },
-  star: { fontSize: 36, color: colors.textMuted },
-  starActive: { color: colors.primary },
-  input: {
-    backgroundColor: colors.background,
-    borderRadius: 10,
-    padding: 14,
-    color: colors.text,
-    fontSize: 14,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    height: 90,
-    textAlignVertical: "top",
-  },
-  submitButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-    marginBottom: 14,
-  },
-  submitButtonText: { color: colors.onPrimary, fontWeight: "700", fontSize: 15 },
-  cancelText: { color: colors.textMuted, fontSize: 13, textAlign: "center" },
+const styles = StyleSheet.create({
+  stars: { flexDirection: "row", justifyContent: "space-between", maxWidth: 330, marginTop: 18 },
+  star: { width: 54, height: 54, alignItems: "center", justifyContent: "center" },
+  word: { fontSize: 19, letterSpacing: -0.3, fontWeight: "700", marginTop: 6, marginBottom: 18 },
+  input: { minHeight: 96, borderRadius: 14, borderWidth: 1.5, padding: 15, fontSize: 17, lineHeight: 23, textAlignVertical: "top", marginBottom: 14 },
 });

@@ -1,23 +1,19 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState, useMemo } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { Text } from '../../components/Type';
-import { type ColorScheme, type Palette } from '../../constants/theme';
-import { useTheme } from '../../hooks/useTheme';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import BackButton from '../../components/BackButton';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, column, Empty, Head, Loading, Screen, useRise } from '../../components/Page';
+import { Text } from '../../components/Type';
 import { API_BASE_URL } from '../../config/api';
+import { tradeIcon, tradeName } from '../../constants/trades';
+import { useTheme } from '../../hooks/useTheme';
 import { Alert } from '../../utils/alert';
 import { apiRequest } from '../../utils/api';
-import { priceLabel } from '../../utils/price';
 import { fetchWithTimeout } from '../../utils/http';
+import { priceLabel } from '../../utils/price';
 
 interface Gig {
   id: number;
@@ -31,9 +27,8 @@ interface Gig {
 }
 
 export default function GigDetailScreen() {
-  const { colors, scheme } = useTheme();
-  const paper = useMemo(() => paperColors(colors, scheme), [colors, scheme]);
-  const styles = useMemo(() => makeStyles(colors, paper), [colors, paper]);
+  const { colors } = useTheme();
+  const rise = useRise();
   const { id, mine } = useLocalSearchParams<{ id: string; mine?: string }>();
   const router = useRouter();
   const isOwnGig = mine === "true";
@@ -86,205 +81,81 @@ export default function GigDetailScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </SafeAreaView>
+      <Screen><Loading /></Screen>
     );
   }
 
   if (!gig) {
     return (
-      <SafeAreaView style={styles.centered}>
-        <Text style={styles.errorText}>Gig not found.</Text>
-      </SafeAreaView>
+      <Screen>
+        <View style={column}>
+          <Head />
+          <Empty icon="search" title="We couldn't open this" sub="It may have been taken down, or your connection dropped." action="See all trades" onAction={() => router.replace('/categories')} />
+        </View>
+      </Screen>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView
-        contentContainerStyle={[styles.content, isOwnGig && styles.contentNoButton]}
-      >
-        <View style={styles.header}>
-          <BackButton color={paper.back} />
-        </View>
+    <Screen>
+      <ScrollView contentContainerStyle={column} showsVerticalScrollIndicator={false}>
+        <BackButton />
+        <Animated.View entering={rise(0)} style={styles.photoBox}>
+          {gig.image ? (
+            <Image source={{ uri: gig.image }} style={[styles.photo, { backgroundColor: colors.surface }]} contentFit="cover" transition={200} accessible accessibilityLabel={`Photo for ${gig.title}`} />
+          ) : (
+            <View style={[styles.photo, styles.none, { backgroundColor: colors.surface }]}>
+              <Ionicons name={tradeIcon(gig.category)} size={64} color={colors.primary} />
+            </View>
+          )}
+        </Animated.View>
 
-        {gig.image ? (
-          <Image
-            source={{ uri: gig.image }}
-            style={styles.image}
-            resizeMode="contain"
-            accessible
-            accessibilityLabel={`Photo for ${gig.title}`}
-          />
-        ) : (
-          <View style={[styles.image, styles.imagePlaceholder]} />
-        )}
+        <Animated.View entering={rise(1)}>
+          <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">{gig.title}</Text>
+          <Text style={[styles.price, { color: gig.starting_price != null ? colors.primary : colors.textSecondary }]}>{priceLabel(gig.starting_price)}</Text>
+        </Animated.View>
 
-        <Text style={styles.title} accessibilityRole="header">{gig.title}</Text>
-        <Text style={styles.category}>{gig.category}</Text>
-        <Text style={styles.price}>{priceLabel(gig.starting_price)}</Text>
+        <Animated.View entering={rise(2)}>
+          <Text style={[styles.about, { color: colors.text }]}>{gig.description}</Text>
+          <View style={[styles.fact, { borderTopColor: colors.border }]}>
+            <Ionicons name={tradeIcon(gig.category)} size={22} color={colors.primary} />
+            <Text style={[styles.factText, { color: colors.text }]}>{tradeName(gig.category)}</Text>
+          </View>
+          {gig.location ? (
+            <View style={[styles.fact, { borderTopColor: colors.border }]}>
+              <Ionicons name="location" size={22} color={colors.primary} />
+              <Text style={[styles.factText, { color: colors.text }]}>{gig.location}</Text>
+            </View>
+          ) : null}
+        </Animated.View>
 
-        <Text style={styles.sectionLabel}>Description</Text>
-        <Text style={styles.description}>{gig.description}</Text>
-
-        <Text style={styles.sectionLabel}>Location</Text>
-        <Text style={styles.location}>{gig.location}</Text>
+        <Animated.View entering={rise(3)} style={styles.actions}>
+          {isOwnGig ? (
+            <>
+              <Button icon="create" label="Edit this skill" onPress={() => router.push(`/add-skill?id=${gig.id}`)} disabled={deleting} />
+              <Button kind="danger" icon="trash" label="Delete it" busy={deleting} onPress={confirmDelete} />
+            </>
+          ) : (
+            <Button
+              icon="calendar"
+              label="Book this"
+              onPress={() => router.push({ pathname: '/booking/[gigId]', params: { gigId: gig.id.toString(), gigTitle: gig.title } })}
+            />
+          )}
+        </Animated.View>
       </ScrollView>
-
-      {!isOwnGig && (
-        <TouchableOpacity accessibilityRole="button"
-          style={styles.bookButton}
-          onPress={() =>
-            router.push({
-              pathname: '/booking/[gigId]',
-              params: {
-                gigId: gig.id.toString(),
-                gigTitle: gig.title,
-              },
-            })
-          }
-        >
-          <Text style={styles.bookButtonText}>Book This Gig</Text>
-        </TouchableOpacity>
-      )}
-
-      {isOwnGig && (
-        <View style={styles.ownerActions}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[styles.ownerButton, styles.editButton]}
-            onPress={() => router.push(`/add-skill?id=${gig.id}`)}
-            disabled={deleting}
-          >
-            <Text style={styles.editButtonText}>Edit Skill</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[styles.ownerButton, styles.deleteButton]}
-            onPress={confirmDelete}
-            disabled={deleting}
-          >
-            {deleting ? (
-              <ActivityIndicator color={paper.danger} size="small" />
-            ) : (
-              <Text style={styles.deleteButtonText}>Delete</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
-// This screen has always used a light "paper" page, even in dark mode, so dark
-// mode keeps those exact colours; light mode takes them from the light palette.
-const paperColors = (colors: Palette, scheme: ColorScheme) =>
-  scheme === 'dark'
-    ? { page: '#FAF7F2', heading: '#1C1C1E', secondary: '#5F5F63', body: '#333', placeholder: '#eee', danger: '#B3261E', back: '#8A5A00' }
-    : { page: colors.background, heading: colors.text, secondary: colors.textSecondary, body: colors.textSecondary, placeholder: colors.border, danger: colors.danger, back: colors.primary };
-
-const makeStyles = (colors: Palette, paper: ReturnType<typeof paperColors>) => StyleSheet.create({
-  ownerActions: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    paddingTop: 8,
-  },
-  ownerButton: {
-    flex: 1,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  editButton: { backgroundColor: colors.primary },
-  editButtonText: { fontSize: 15, fontWeight: '700', color: colors.onPrimary },
-  deleteButton: { borderWidth: 1, borderColor: paper.danger },
-  deleteButtonText: { fontSize: 15, fontWeight: '700', color: paper.danger },
-  container: {
-    flex: 1,
-    backgroundColor: paper.page,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: paper.page,
-  },
-  errorText: {
-    fontSize: 16,
-    color: paper.heading,
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 100,
-  },
-  contentNoButton: {
-    paddingBottom: 30,
-  },
-  header: {
-    marginBottom: 12,
-  },
-  image: {
-    width: '100%',
-    height: 220,
-    borderRadius: 12,
-    marginBottom: 16,
-    backgroundColor: paper.placeholder,
-  },
-  imagePlaceholder: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: paper.heading,
-    marginBottom: 4,
-  },
-  category: {
-    fontSize: 14,
-    color: paper.secondary,
-    marginBottom: 8,
-    textTransform: 'capitalize',
-  },
-  price: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: paper.secondary,
-    fontStyle: 'italic',
-    marginBottom: 20,
-  },
-  sectionLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: paper.heading,
-    marginBottom: 6,
-    marginTop: 12,
-  },
-  description: {
-    fontSize: 15,
-    color: paper.body,
-    lineHeight: 22,
-  },
-  location: {
-    fontSize: 15,
-    color: paper.body,
-  },
-  bookButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    padding: 16,
-    alignItems: 'center',
-    position: 'absolute',
-    bottom: 20,
-    left: 20,
-    right: 20,
-  },
-  bookButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.onPrimary,
-  },
+const styles = StyleSheet.create({
+  photoBox: { marginTop: 8 },
+  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: 20 },
+  none: { alignItems: 'center', justifyContent: 'center', aspectRatio: 2 },
+  title: { fontSize: 34, lineHeight: 37, letterSpacing: -1.2, fontWeight: '700', marginTop: 20 },
+  price: { fontSize: 20, letterSpacing: -0.3, fontWeight: '700', marginTop: 6 },
+  about: { fontSize: 18, lineHeight: 26, marginTop: 16, marginBottom: 20 },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 58, borderTopWidth: 1 },
+  factText: { flex: 1, fontSize: 18 },
+  actions: { gap: 10, marginTop: 14 },
 });

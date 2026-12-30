@@ -1,19 +1,15 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  RefreshControl,
-  SafeAreaView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import GigPhoto from '../components/GigPhoto';
+import { column, Empty, Head, Loading, Screen, Stars, useRise } from '../components/Page';
+import Press from '../components/Press';
+import { AMBER, INK } from '../components/Ticket';
 import { Text, TextInput } from '../components/Type';
-import { type Palette } from '../constants/theme';
+import { tradeIcon, tradeName } from '../constants/trades';
 import { useTheme } from '../hooks/useTheme';
-import BackButton from '../components/BackButton';
 import { apiRequest } from '../utils/api';
 import { priceLabel } from '../utils/price';
 
@@ -36,7 +32,7 @@ interface Gig {
 
 export default function GigsListScreen() {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const rise = useRise();
   const { category, search: initialSearch } = useLocalSearchParams<{ category?: string; search?: string }>();
   const router = useRouter();
 
@@ -73,57 +69,37 @@ export default function GigsListScreen() {
     fetchGigs();
   };
 
-  const renderGig = ({ item }: { item: Gig }) => (
-    <TouchableOpacity accessibilityRole="button"
-      style={styles.card}
-      onPress={() => router.push(`/provider/${item.provider}`)}
-    >
-      {item.image ? (
-        <Image
-          source={{ uri: item.image }}
-          style={styles.thumbnail}
-          accessible
-          accessibilityLabel={`Photo for ${item.title}`}
-        />
-      ) : (
-        <View style={[styles.thumbnail, styles.thumbnailPlaceholder]} />
-      )}
-
-      <View style={styles.cardBody}>
-        <Text style={styles.gigTitle}>{item.title}</Text>
-        <View style={styles.providerRow}>
-          <Text style={styles.providerName}>{item.provider_username}</Text>
-          {item.provider_is_verified ? (
-            <Text style={styles.verified} accessibilityLabel="Verified provider">✓ Verified</Text>
-          ) : null}
+  const renderGig = ({ item, index }: { item: Gig; index: number }) => (
+    <Animated.View entering={rise(index)}>
+      <Press
+        depth={0.985}
+        accessibilityLabel={`${item.title}, by ${item.provider_username}. ${priceLabel(item.starting_price)}`}
+        style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
+        onPress={() => router.push(`/provider/${item.provider}`)}
+      >
+        <GigPhoto image={item.image} category={item.category} title={item.title} />
+        <View style={styles.words}>
+          <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>{item.title}</Text>
+          <View style={styles.line}>
+            <Text style={[styles.who, { color: colors.textSecondary }]}>{item.provider_username}</Text>
+            {item.provider_is_verified ? <Ionicons name="checkmark-circle" size={17} color={colors.success} accessibilityLabel="Verified" /> : null}
+          </View>
+          {item.provider_rating !== null ? <Stars rating={item.provider_rating} count={item.provider_review_count} /> : null}
+          <Text style={[styles.price, { color: item.starting_price != null ? colors.primary : colors.textSecondary }]}>{priceLabel(item.starting_price)}</Text>
         </View>
-
-        {item.provider_rating !== null && (
-          <Text style={styles.rating}>
-            ★ {item.provider_rating.toFixed(1)} ({item.provider_review_count})
-          </Text>
-        )}
-
-        <Text style={item.starting_price != null ? styles.priceSet : styles.price}>{priceLabel(item.starting_price)}</Text>
-      </View>
-    </TouchableOpacity>
+      </Press>
+    </Animated.View>
   );
 
-  return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <BackButton />
-        <Text style={styles.title} accessibilityRole="header">
-          {category ? category.replace('_', ' ') : 'All Gigs'}
-        </Text>
-      </View>
-
-      <View style={styles.searchRow}>
+  const searchBox = (
+    <>
+      <Head title={category ? tradeName(category) : 'All work'} />
+      <View style={styles.search}>
         <TextInput
-          style={styles.searchInput}
-          placeholder={category ? 'Search this category' : 'Search services or places'}
+          style={[styles.searchInput, { borderColor: colors.border, backgroundColor: colors.surface, color: colors.text }]}
+          placeholder={category ? 'Search here' : 'Try tailor, or Yaba'}
           placeholderTextColor={colors.textMuted}
-          accessibilityLabel="Search gigs"
+          accessibilityLabel="Search"
           returnKeyType="search"
           autoCapitalize="none"
           value={query}
@@ -133,101 +109,46 @@ export default function GigsListScreen() {
           }}
           onSubmitEditing={() => setSearch(query)}
         />
-        <TouchableOpacity accessibilityRole="button" style={styles.searchButton} onPress={() => setSearch(query)}>
-          <Text style={styles.searchButtonText}>Search</Text>
-        </TouchableOpacity>
+        <Press accessibilityLabel="Search now" style={styles.searchButton} onPress={() => setSearch(query)}>
+          <Ionicons name="search" size={22} color={INK} />
+        </Press>
       </View>
+    </>
+  );
 
-      {loading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={gigs}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={renderGig}
-          contentContainerStyle={styles.list}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={colors.primary}
-            />
-          }
-          ListEmptyComponent={
-            <View style={styles.centered}>
-              <Text style={styles.emptyText} accessibilityRole={error ? 'alert' : undefined}>
-                {error ||
-                  (search.trim()
-                    ? `Nothing found for "${search.trim()}". Try a different word.`
-                    : 'No gigs found in this category yet.')}
-              </Text>
-            </View>
-          }
-        />
-      )}
-    </SafeAreaView>
+  return (
+    <Screen>
+      <FlatList
+        data={loading ? [] : gigs}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={renderGig}
+        contentContainerStyle={column}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+        ListHeaderComponent={searchBox}
+        ListEmptyComponent={
+          loading ? <Loading /> : error ? (
+            <Empty icon="cloud-offline" title="Couldn't load this" sub={error} action="Try again" onAction={onRefresh} />
+          ) : search.trim() ? (
+            <Empty icon="search" title={`Nothing for "${search.trim()}"`} sub="Try a different word." />
+          ) : (
+            <Empty icon={tradeIcon(category)} title="Nobody here yet" sub="Try another kind of work." action="See all trades" onAction={() => router.push('/categories')} />
+          )
+        }
+      />
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  searchRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, marginBottom: 14 },
-  searchInput: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontSize: 14,
-  },
-  searchButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-  },
-  searchButtonText: { color: colors.onPrimary, fontWeight: '700', fontSize: 14 },
-  title: { color: colors.text, fontSize: 18, fontWeight: '700', textTransform: 'capitalize' },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: 80,
-    paddingHorizontal: 30,
-  },
-  emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center' },
-  list: { paddingHorizontal: 20, paddingBottom: 40 },
-  card: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
-  },
-  thumbnail: {
-    width: 72,
-    height: 72,
-    borderRadius: 8,
-    marginRight: 14,
-  },
-  thumbnailPlaceholder: {
-    backgroundColor: colors.border,
-  },
-  cardBody: { flex: 1, justifyContent: 'center' },
-  gigTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 2 },
-  providerRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
-  providerName: { fontSize: 13, color: colors.textMuted },
-  verified: { fontSize: 11, fontWeight: '700', color: colors.success },
-  rating: { fontSize: 12, color: colors.primary, fontWeight: '600', marginBottom: 4 },
-  price: { fontSize: 13, fontWeight: '500', color: colors.textMuted, fontStyle: 'italic' },
-  priceSet: { fontSize: 13, fontWeight: '700', color: colors.text },
+const styles = StyleSheet.create({
+  search: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  searchInput: { flex: 1, minWidth: 0, minHeight: 54, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 16, fontSize: 17 },
+  searchButton: { width: 56, borderRadius: 14, backgroundColor: AMBER, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', gap: 16, paddingVertical: 16 },
+  words: { flex: 1, gap: 5, justifyContent: 'center' },
+  name: { fontSize: 21, lineHeight: 24, letterSpacing: -0.5, fontWeight: '700' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  who: { fontSize: 16, flexShrink: 1 },
+  price: { fontSize: 16, fontWeight: '700' },
 });

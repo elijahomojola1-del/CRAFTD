@@ -1,25 +1,23 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { getToken } from "../../utils/tokenStorage";
-import { useCallback, useState, useMemo } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { Text } from "../../components/Type";
-import { type Palette } from "../../constants/theme";
-import { useTheme } from "../../hooks/useTheme";
-import BackButton from "../../components/BackButton";
+import { useCallback, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import GigPhoto from "../../components/GigPhoto";
+import { Button, column, Empty, Face, Head, Loading, Screen, Stars, useRise, Verified } from "../../components/Page";
+import Press from "../../components/Press";
 import ReportModal from "../../components/ReportModal";
+import { AMBER, INK } from "../../components/Ticket";
+import { Text } from "../../components/Type";
+import { API_BASE_URL } from "../../config/api";
+import { useTheme } from "../../hooks/useTheme";
 import { Alert } from "../../utils/alert";
 import { apiRequest } from "../../utils/api";
-import { API_BASE_URL } from "../../config/api";
+import { fetchWithTimeout } from "../../utils/http";
 import { priceLabel } from "../../utils/price";
 import { shareOnWhatsApp, siteUrl } from "../../utils/share";
-import { fetchWithTimeout } from '../../utils/http';
+import { getToken } from "../../utils/tokenStorage";
 
 interface Gig {
   id: number;
@@ -86,7 +84,7 @@ function decodeUserIdFromToken(token: string | null): number | null {
 
 export default function ProviderDetailScreen() {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const rise = useRise();
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const [provider, setProvider] = useState<ProviderDetail | null>(null);
@@ -123,7 +121,7 @@ export default function ProviderDetailScreen() {
         setReviews(reviewsData);
       }
     } catch {
-      setError("Could not load this profile. Pull down to retry, or go back.");
+      setError("Could not load this profile.");
     } finally {
       setLoading(false);
     }
@@ -201,56 +199,25 @@ export default function ProviderDetailScreen() {
 
   if (loading) {
     return (
-      <View style={styles.safe}>
-        <View style={styles.centered}>
-          <ActivityIndicator color={colors.primary} size="large" />
-        </View>
-      </View>
+      <Screen><Loading /></Screen>
     );
   }
 
   if (error || !provider) {
     return (
-      <View style={styles.safe}>
-        <View style={styles.header}>
-          <BackButton />
+      <Screen>
+        <View style={column}>
+          <Head />
+          <Empty icon="cloud-offline" title="Couldn't load this profile" sub="Check your connection and try again." action="Try again" onAction={fetchProvider} />
         </View>
-        <View style={styles.centered}>
-          <Text style={styles.errorText}>{error || "Profile not found."}</Text>
-        </View>
-      </View>
+      </Screen>
     );
   }
 
-  return (
-    <View style={styles.safe}>
-      <View style={[styles.header, styles.headerSpread]}>
-        <BackButton />
-        {!provider.is_me && (
-          <View style={styles.headerActions}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={`Report ${provider.username}`}
-              onPress={() => setReportVisible(true)}
-              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-            >
-              <Text style={styles.headerAction}>Report</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={`${provider.is_blocked ? "Unblock" : "Block"} ${provider.username}`}
-              onPress={confirmToggleBlock}
-              disabled={blocking}
-              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-            >
-              <Text style={[styles.headerAction, styles.headerActionDanger]}>
-                {provider.is_blocked ? "Unblock" : "Block"}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </View>
+  const place = [provider.city, provider.state].filter(Boolean).join(", ");
 
+  return (
+    <Screen>
       <ReportModal
         visible={reportVisible}
         userId={provider.id}
@@ -258,237 +225,147 @@ export default function ProviderDetailScreen() {
         onClose={() => setReportVisible(false)}
       />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={column} showsVerticalScrollIndicator={false}>
+        <Head
+          right={provider.is_me ? undefined : (
+            <View style={styles.headLinks}>
+              <Button kind="plain" label="Report" colour={colors.textSecondary} accessibilityLabel={`Report ${provider.username}`} onPress={() => setReportVisible(true)} style={styles.headLink} />
+              <Button kind="plain" label={provider.is_blocked ? "Unblock" : "Block"} colour={colors.danger} busy={blocking} accessibilityLabel={`${provider.is_blocked ? "Unblock" : "Block"} ${provider.username}`} onPress={confirmToggleBlock} style={styles.headLink} />
+            </View>
+          )}
+        />
+
         {provider.is_blocked && (
-          <Text style={styles.blockedNote} accessibilityRole="alert">
+          <Text style={[styles.blocked, { backgroundColor: colors.surface, color: colors.text }]} accessibilityRole="alert">
             You have blocked {provider.username}. They can&apos;t book or message you.
           </Text>
         )}
-        <View style={styles.profileSection}>
-          {provider.profile_picture ? (
-            <Image
-              source={{ uri: provider.profile_picture }}
-              style={styles.avatar}
-              accessible
-              accessibilityLabel={`Profile photo of ${provider.username}`}
-            />
+
+        <Animated.View entering={rise(0)} style={styles.person}>
+          <Face name={provider.username} photo={provider.profile_picture} size={92} label={`Profile photo of ${provider.username}`} />
+          <View style={styles.personWords}>
+            <Text style={[styles.name, { color: colors.text }]} accessibilityRole="header">{provider.username}</Text>
+            {provider.is_verified ? <Verified /> : null}
+            {place ? <Text style={[styles.place, { color: colors.textSecondary }]}>{place}</Text> : null}
+          </View>
+        </Animated.View>
+
+        <Animated.View entering={rise(1)}>
+          {provider.total_reviews > 0 ? (
+            <Stars rating={provider.average_rating} count={provider.total_reviews} size={19} />
           ) : (
-            <View style={[styles.avatar, styles.avatarPlaceholder]}>
-              <Text style={styles.avatarInitial}>
-                {provider.username.charAt(0).toUpperCase()}
-              </Text>
-            </View>
+            <Text style={[styles.place, { color: colors.textSecondary }]}>No reviews yet</Text>
           )}
-
-          <View style={styles.nameRow}>
-            <Text style={styles.username}>{provider.username}</Text>
-            {provider.is_verified && (
-              <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedText}>Verified</Text>
-              </View>
-            )}
-          </View>
-
-          <Text style={styles.location}>
-            {provider.city}
-            {provider.city && provider.state ? ", " : ""}
-            {provider.state}
-          </Text>
-
-          <View style={styles.statsRow}>
-            <Text style={styles.rating}>
-              ★ {provider.average_rating.toFixed(1)}
-            </Text>
-            <Text style={styles.reviewCount}>
-              ({provider.total_reviews} review{provider.total_reviews === 1 ? "" : "s"})
-            </Text>
-          </View>
-
-          {provider.bio ? <Text style={styles.bio}>{provider.bio}</Text> : null}
-
-          {!provider.is_blocked && (
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={provider.is_me ? "Share my profile on WhatsApp" : `Share ${provider.username}'s profile on WhatsApp`}
-              style={styles.shareButton}
-              onPress={() => {
-                const services = provider.gigs.slice(0, 3).map((g) => g.title).join(", ");
-                const who = provider.is_me ? "Book me on CRAFTD" : `Check out ${provider.username} on CRAFTD`;
-                shareOnWhatsApp(`${who}${services ? `: ${services}` : ""}.
-${siteUrl(`/provider/${provider.id}`)}`);
-              }}
-            >
-              <Text style={styles.shareButtonText}>
-                {provider.is_me ? "Share my profile on WhatsApp" : "Share on WhatsApp"}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
+          {provider.bio ? <Text style={[styles.bio, { color: colors.text }]}>{provider.bio}</Text> : null}
+        </Animated.View>
 
         {provider.portfolio.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Portfolio</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <Animated.View entering={rise(2)} style={styles.section}>
+            <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">My work</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripIn}>
               {provider.portfolio.map((item, index) => (
                 <Image
                   key={item.id}
                   accessible
-                  accessibilityLabel={`Portfolio photo ${index + 1} by ${provider.username}`}
+                  accessibilityLabel={item.caption || `Photo ${index + 1} of work by ${provider.username}`}
                   source={{ uri: item.image }}
-                  style={styles.portfolioImage}
+                  style={[styles.work, { backgroundColor: colors.surface }]}
+                  contentFit="cover"
+                  transition={200}
                 />
               ))}
             </ScrollView>
-          </View>
+          </Animated.View>
         )}
 
         {provider.gigs.length > 0 && !provider.is_blocked && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Services</Text>
-            {provider.gigs.map((gig) => (
-              <TouchableOpacity accessibilityRole="button"
-                key={gig.id}
-                style={styles.gigCard}
-                onPress={() =>
-                  provider.is_me
-                    ? router.push(`/gig/${gig.id}?mine=true`)
-                    : router.push({
-                        pathname: "/booking/[gigId]",
-                        params: {
-                          gigId: String(gig.id),
-                          gigTitle: gig.title,
-                        },
-                      })
-                }
-              >
-                <Text style={styles.gigTitle}>{gig.title}</Text>
-                <Text style={styles.gigDescription} numberOfLines={2}>
-                  {gig.description}
-                </Text>
-                <Text style={styles.gigPrice}>{priceLabel(gig.starting_price)}</Text>
-              </TouchableOpacity>
+            <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">{provider.is_me ? "My skills" : "Book me for"}</Text>
+            {provider.gigs.map((gig, index) => (
+              <Animated.View key={gig.id} entering={rise(3 + index)}>
+                <Press
+                  depth={0.985}
+                  accessibilityLabel={`${provider.is_me ? "" : "Book "}${gig.title}. ${priceLabel(gig.starting_price)}`}
+                  style={[styles.gig, { borderTopColor: colors.border }]}
+                  onPress={() =>
+                    provider.is_me
+                      ? router.push(`/gig/${gig.id}?mine=true`)
+                      : router.push({ pathname: "/booking/[gigId]", params: { gigId: String(gig.id), gigTitle: gig.title } })
+                  }
+                >
+                  <GigPhoto image={gig.image} category={gig.category} title={gig.title} size={76} />
+                  <View style={styles.gigWords}>
+                    <Text style={[styles.gigName, { color: colors.text }]}>{gig.title}</Text>
+                    <Text style={[styles.gigSub, { color: colors.textSecondary }]} numberOfLines={2}>{gig.description}</Text>
+                    <Text style={[styles.gigPrice, { color: gig.starting_price != null ? colors.primary : colors.textSecondary }]}>{priceLabel(gig.starting_price)}</Text>
+                  </View>
+                  <View style={styles.go}><Ionicons name="arrow-forward" size={22} color={INK} /></View>
+                </Press>
+              </Animated.View>
             ))}
           </View>
         )}
 
+        {!provider.is_blocked && (
+          <Button
+            kind="whatsapp"
+            icon="logo-whatsapp"
+            label="Share on WhatsApp"
+            accessibilityLabel={provider.is_me ? "Share my profile on WhatsApp" : `Share ${provider.username}'s profile on WhatsApp`}
+            style={{ marginTop: 26 }}
+            onPress={() => {
+              const services = provider.gigs.slice(0, 3).map((g) => g.title).join(", ");
+              const who = provider.is_me ? "Book me on CRAFTD" : `Check out ${provider.username} on CRAFTD`;
+              shareOnWhatsApp(`${who}${services ? `: ${services}` : ""}.\n${siteUrl(`/provider/${provider.id}`)}`);
+            }}
+          />
+        )}
+
         {reviews.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Reviews</Text>
+            <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">Reviews</Text>
             {reviews.map((review) => (
-              <View key={review.id} style={styles.reviewCard}>
-                <View style={styles.reviewHeader}>
-                  <Text style={styles.reviewerName}>{review.reviewer_username}</Text>
-                  <Text style={styles.reviewRating}>★ {review.rating}</Text>
+              <View key={review.id} style={[styles.review, { borderTopColor: colors.border }]}>
+                <View style={styles.reviewTop}>
+                  <Text style={[styles.reviewer, { color: colors.text }]}>{review.reviewer_username}</Text>
+                  <Stars rating={review.rating} size={16} />
                 </View>
-                {review.comment ? (
-                  <Text style={styles.reviewComment}>{review.comment}</Text>
-                ) : null}
-
+                {review.comment ? <Text style={[styles.reviewText, { color: colors.text }]}>{review.comment}</Text> : null}
                 {review.reviewer === currentUserId && (
-                  <TouchableOpacity accessibilityRole="button"
-                    accessibilityLabel="Delete my review"
-                    onPress={() => handleDeleteReview(review.id)}
-                    style={styles.deleteButton}
-                  >
-                    <Text style={styles.deleteText}>Delete</Text>
-                  </TouchableOpacity>
+                  <Button kind="plain" label="Delete my review" colour={colors.danger} onPress={() => handleDeleteReview(review.id)} style={styles.deleteReview} />
                 )}
               </View>
             ))}
           </View>
         )}
       </ScrollView>
-    </View>
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  headerSpread: { justifyContent: "space-between" },
-  headerActions: { flexDirection: "row", alignItems: "center", gap: 20 },
-  headerAction: { color: colors.textMuted, fontSize: 14, fontWeight: "600" },
-  headerActionDanger: { color: colors.danger },
-  blockedNote: {
-    color: colors.textSecondary,
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    padding: 14,
-    fontSize: 13,
-    lineHeight: 19,
-    marginBottom: 20,
-  },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 30 },
-  errorText: { color: colors.textMuted, fontSize: 14, textAlign: "center" },
-  scrollContent: { paddingHorizontal: 20, paddingBottom: 60 },
-  profileSection: { alignItems: "center", marginBottom: 30 },
-  avatar: { width: 90, height: 90, borderRadius: 45, marginBottom: 14 },
-  avatarPlaceholder: {
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarInitial: { fontSize: 32, fontWeight: "700", color: colors.primary },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  username: { fontSize: 20, fontWeight: "700", color: colors.text },
-  verifiedBadge: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  verifiedText: { fontSize: 11, fontWeight: "700", color: colors.onPrimary },
-  location: { fontSize: 13, color: colors.textMuted, marginTop: 6 },
-  statsRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 },
-  rating: { fontSize: 15, fontWeight: "700", color: colors.primary },
-  reviewCount: { fontSize: 13, color: colors.textMuted },
-  bio: { fontSize: 14, color: colors.textSecondary, marginTop: 14, textAlign: "center", lineHeight: 20 },
-  shareButton: {
-    marginTop: 16,
-    minHeight: 44,
-    paddingHorizontal: 20,
-    borderRadius: 22,
-    backgroundColor: colors.whatsapp,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  shareButtonText: { color: colors.onPrimary, fontWeight: "700", fontSize: 14 },
-  section: { marginBottom: 28 },
-  sectionTitle: { fontSize: 16, fontWeight: "700", color: colors.text, marginBottom: 12 },
-  portfolioImage: {
-    width: 140,
-    height: 140,
-    borderRadius: 8,
-    marginRight: 10,
-  },
-  gigCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 10,
-  },
-  gigTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
-  gigDescription: { fontSize: 13, color: colors.textMuted, marginTop: 4 },
-  gigPrice: { fontSize: 13, fontWeight: "500", color: colors.textMuted, marginTop: 6, fontStyle: "italic" },
-  reviewCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 10,
-  },
-  reviewHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  reviewerName: { fontSize: 14, fontWeight: "700", color: colors.text },
-  reviewRating: { fontSize: 14, fontWeight: "700", color: colors.primary },
-  reviewComment: { fontSize: 13, color: colors.textSecondary, marginTop: 6, lineHeight: 18 },
-  deleteButton: { marginTop: 10, alignSelf: "flex-start" },
-  deleteText: { color: colors.primary, fontSize: 13, fontWeight: "600" },
+const styles = StyleSheet.create({
+  headLinks: { flexDirection: "row", gap: 6 },
+  headLink: { paddingHorizontal: 8 },
+  blocked: { borderRadius: 14, padding: 16, fontSize: 16, lineHeight: 22, marginBottom: 20 },
+  person: { flexDirection: "row", alignItems: "center", gap: 18, marginBottom: 16 },
+  personWords: { flex: 1, gap: 4 },
+  name: { fontSize: 33, lineHeight: 35, letterSpacing: -1.2, fontWeight: "700" },
+  place: { fontSize: 17 },
+  bio: { fontSize: 18, lineHeight: 26, marginTop: 14 },
+  section: { marginTop: 30 },
+  heading: { fontSize: 25, letterSpacing: -0.8, fontWeight: "700", marginBottom: 12 },
+  strip: { marginHorizontal: -20 },
+  stripIn: { paddingHorizontal: 20, gap: 10 },
+  work: { width: 210, height: 230, borderRadius: 18 },
+  gig: { flexDirection: "row", alignItems: "center", gap: 14, borderTopWidth: 1, paddingVertical: 16 },
+  gigWords: { flex: 1, gap: 3 },
+  gigName: { fontSize: 20, lineHeight: 23, letterSpacing: -0.4, fontWeight: "700" },
+  gigSub: { fontSize: 16, lineHeight: 21 },
+  gigPrice: { fontSize: 16, fontWeight: "700", marginTop: 2 },
+  go: { width: 44, height: 44, borderRadius: 14, backgroundColor: AMBER, alignItems: "center", justifyContent: "center" },
+  review: { borderTopWidth: 1, paddingVertical: 16 },
+  reviewTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  reviewer: { flex: 1, fontSize: 18, letterSpacing: -0.3, fontWeight: "700" },
+  reviewText: { fontSize: 17, lineHeight: 24, marginTop: 6 },
+  deleteReview: { alignSelf: "flex-start", paddingHorizontal: 0 },
 });

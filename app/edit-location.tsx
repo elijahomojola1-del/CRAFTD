@@ -4,11 +4,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { INK } from '../components/Ticket';
 import { Text, TextInput } from '../components/Type';
 import BackButton from '../components/BackButton';
+import Press from '../components/Press';
 import { useFormStyles } from '../constants/formStyles';
 import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../utils/api';
@@ -64,8 +65,7 @@ export default function EditLocationScreen() {
     >
       <View style={styles.header}>
         <BackButton />
-        <Text style={styles.title} accessibilityRole="header">City & State</Text>
-        <View style={styles.headerSpacer} />
+        <Text style={styles.title} accessibilityRole="header">Where are you?</Text>
       </View>
 
       {loading ? (
@@ -79,7 +79,7 @@ export default function EditLocationScreen() {
           <Text style={styles.label}>City</Text>
           <TextInput
             style={styles.input}
-            placeholder="e.g. Lagos"
+            placeholder="Ikeja"
             placeholderTextColor={colors.textMuted}
             accessibilityLabel="City"
             returnKeyType="next"
@@ -92,7 +92,7 @@ export default function EditLocationScreen() {
           <TextInput
             ref={stateRef}
             style={styles.input}
-            placeholder="e.g. Lagos State"
+            placeholder="Lagos State"
             placeholderTextColor={colors.textMuted}
             accessibilityLabel="State"
             returnKeyType="done"
@@ -112,14 +112,13 @@ export default function EditLocationScreen() {
             </Text>
           ) : null}
 
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[styles.button, busy && styles.buttonDisabled]}
+          <Press
+              style={[styles.button, busy && styles.buttonDisabled]}
             onPress={handleSave}
             disabled={busy}
           >
-            {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.buttonText}>Save</Text>}
-          </TouchableOpacity>
+            {busy ? <ActivityIndicator color={INK} /> : <Text style={styles.buttonText}>Save</Text>}
+          </Press>
         </ScrollView>
       )}
     </KeyboardAvoidingView>

@@ -5,11 +5,11 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { Text } from '../components/Type';
 import BackButton from '../components/BackButton';
+import Press from '../components/Press';
 import PasswordInput from '../components/PasswordInput';
 import { useFormStyles } from '../constants/formStyles';
 import { useTheme } from '../hooks/useTheme';
@@ -63,8 +63,7 @@ export default function DeleteAccountScreen() {
     >
       <View style={styles.header}>
         <BackButton />
-        <Text style={styles.title} accessibilityRole="header">Delete Account</Text>
-        <View style={styles.headerSpacer} />
+        <Text style={styles.title} accessibilityRole="header">Delete your account</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -91,8 +90,7 @@ export default function DeleteAccountScreen() {
           </Text>
         ) : null}
 
-        <TouchableOpacity
-          accessibilityRole="button"
+        <Press
           style={[styles.dangerButton, busy && styles.buttonDisabled]}
           onPress={confirmDelete}
           disabled={busy}
@@ -100,9 +98,9 @@ export default function DeleteAccountScreen() {
           {busy ? (
             <ActivityIndicator color={colors.danger} />
           ) : (
-            <Text style={styles.dangerButtonText}>Delete My Account</Text>
+            <Text style={styles.dangerButtonText}>Delete my account</Text>
           )}
-        </TouchableOpacity>
+        </Press>
       </ScrollView>
     </KeyboardAvoidingView>
   );

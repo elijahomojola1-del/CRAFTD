@@ -1,26 +1,21 @@
-import { useRouter, useFocusEffect } from "expo-router";
-import { getToken } from "../utils/tokenStorage";
-import { useCallback, useState, useMemo } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  SafeAreaView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { FlatList, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
+import GigPhoto from "../components/GigPhoto";
+import { Button, column, Empty, Head, Loading, Screen, useRise } from "../components/Page";
+import Press from "../components/Press";
 import { Text } from "../components/Type";
-import { type Palette } from "../constants/theme";
-import { useTheme } from "../hooks/useTheme";
-import BackButton from "../components/BackButton";
 import { API_BASE_URL } from "../config/api";
+import { useTheme } from "../hooks/useTheme";
+import { fetchWithTimeout } from "../utils/http";
 import { priceLabel } from "../utils/price";
-import { fetchWithTimeout } from '../utils/http';
+import { getToken } from "../utils/tokenStorage";
 
 export default function SkillsScreen() {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const rise = useRise();
   const router = useRouter();
   const [skills, setSkills] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,142 +56,48 @@ export default function SkillsScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <BackButton />
-        <Text style={styles.title} accessibilityRole="header">My Skills</Text>
-        <View style={{ width: 50 }} />
-      </View>
-
-      {loading ? (
-        <View style={styles.emptyState}>
-          <ActivityIndicator color={colors.primary} size="large" />
-        </View>
-      ) : loadError ? (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle} accessibilityRole="alert">Couldn&apos;t load your skills</Text>
-          <Text style={styles.emptySub}>Check your connection and try again</Text>
-          <TouchableOpacity accessibilityRole="button" style={styles.addButton} onPress={fetchMySkills}>
-            <Text style={styles.addButtonText}>Try Again</Text>
-          </TouchableOpacity>
-        </View>
-      ) : skills.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyIcon}>✂</Text>
-          <Text style={styles.emptyTitle}>No skills added yet</Text>
-          <Text style={styles.emptySub}>
-            Add a service you offer to start getting hired
-          </Text>
-          <TouchableOpacity accessibilityRole="button"
-            style={styles.addButton}
-            onPress={() => router.push("/add-skill")}
-          >
-            <Text style={styles.addButtonText}>+ Add a Skill</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <FlatList
-          data={skills}
-          keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.list}
-          renderItem={({ item }) => (
-            <TouchableOpacity accessibilityRole="button"
-              style={styles.card}
+    <Screen>
+      <FlatList
+        data={skills}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={column}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={<Head title="My skills" />}
+        renderItem={({ item, index }) => (
+          <Animated.View entering={rise(index)}>
+            <Press
+              depth={0.985}
+              accessibilityLabel={`${item.title}. ${priceLabel(item.starting_price)}`}
+              style={[styles.row, index > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => router.push(`/gig/${item.id}?mine=true`)}
             >
-              {item.image ? (
-                <Image
-                  source={{ uri: item.image }}
-                  style={styles.cardImage}
-                  accessible
-                  accessibilityLabel={`Photo for ${item.title}`}
-                />
-              ) : (
-                <View style={[styles.cardImage, styles.cardImagePlaceholder]} />
-              )}
-              <View style={styles.cardInfo}>
-                <Text style={styles.cardTitle}>{item.title}</Text>
-                <Text style={styles.cardLocation}>{item.location}</Text>
-                <Text style={styles.cardPrice}>{priceLabel(item.starting_price)}</Text>
+              <GigPhoto image={item.image} category={item.category} title={item.title} />
+              <View style={styles.words}>
+                <Text style={[styles.name, { color: colors.text }]} numberOfLines={2}>{item.title}</Text>
+                {item.location ? <Text style={[styles.sub, { color: colors.textSecondary }]}>{item.location}</Text> : null}
+                <Text style={[styles.price, { color: item.starting_price != null ? colors.primary : colors.textSecondary }]}>{priceLabel(item.starting_price)}</Text>
               </View>
-            </TouchableOpacity>
-          )}
-          ListFooterComponent={
-            <TouchableOpacity accessibilityRole="button"
-              style={styles.addButtonFooter}
-              onPress={() => router.push("/add-skill")}
-            >
-              <Text style={styles.addButtonText}>+ Add a Skill</Text>
-            </TouchableOpacity>
-          }
-        />
-      )}
-    </SafeAreaView>
+              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+            </Press>
+          </Animated.View>
+        )}
+        ListFooterComponent={skills.length > 0 ? <Button icon="add" label="Add a skill" onPress={() => router.push("/add-skill")} style={{ marginTop: 14 }} /> : null}
+        ListEmptyComponent={
+          loading ? <Loading /> : loadError ? (
+            <Empty icon="cloud-offline" title="Couldn't load your skills" sub="Check your connection and try again." action="Try again" onAction={fetchMySkills} />
+          ) : (
+            <Empty icon="hammer" title="What can you do?" sub="Add your first skill so people can hire you." action="Add a skill" onAction={() => router.push("/add-skill")} />
+          )
+        }
+      />
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  backButton: {
-    paddingVertical: 8,
-    paddingRight: 12,
-  },
-  backText: { color: colors.primary, fontSize: 15, fontWeight: "600" },
-  title: { fontSize: 18, fontWeight: "700", color: colors.text },
-  emptyState: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 40,
-  },
-  emptyIcon: { fontSize: 48, marginBottom: 16 },
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: "600",
-    color: colors.text,
-    marginBottom: 6,
-  },
-  emptySub: {
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: "center",
-    marginBottom: 24,
-  },
-  addButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 10,
-  },
-  addButtonFooter: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: "center",
-    marginTop: 8,
-    marginHorizontal: 20,
-  },
-  addButtonText: { color: colors.onPrimary, fontWeight: "700", fontSize: 14 },
-  list: { paddingHorizontal: 20, paddingBottom: 24 },
-  card: {
-    flexDirection: "row",
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    marginBottom: 14,
-    overflow: "hidden",
-  },
-  cardImage: { width: 90, height: 90 },
-  cardImagePlaceholder: { backgroundColor: colors.border },
-  cardInfo: { flex: 1, padding: 12, justifyContent: "center" },
-  cardTitle: { color: colors.text, fontSize: 15, fontWeight: "600" },
-  cardLocation: { color: colors.textMuted, fontSize: 12, marginTop: 4 },
-  cardPrice: { color: colors.textMuted, fontSize: 13, fontStyle: "italic", marginTop: 6 },
+const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 16 },
+  words: { flex: 1, gap: 5 },
+  name: { fontSize: 21, lineHeight: 24, letterSpacing: -0.5, fontWeight: "700" },
+  sub: { fontSize: 16 },
+  price: { fontSize: 16, fontWeight: "700" },
 });

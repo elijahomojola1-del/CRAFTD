@@ -4,11 +4,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { INK } from '../components/Ticket';
 import { Text, TextInput } from '../components/Type';
 import BackButton from '../components/BackButton';
+import Press from '../components/Press';
 import PasswordInput from '../components/PasswordInput';
 import { useFormStyles } from '../constants/formStyles';
 import { useTheme } from '../hooks/useTheme';
@@ -53,8 +54,7 @@ export default function ChangePasswordScreen() {
     >
       <View style={styles.header}>
         <BackButton />
-        <Text style={styles.title} accessibilityRole="header">Change Password</Text>
-        <View style={styles.headerSpacer} />
+        <Text style={styles.title} accessibilityRole="header">Change your password</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -98,18 +98,17 @@ export default function ChangePasswordScreen() {
           </Text>
         ) : null}
 
-        <TouchableOpacity
-          accessibilityRole="button"
+        <Press
           style={[styles.button, busy && styles.buttonDisabled]}
           onPress={handleSubmit}
           disabled={busy}
         >
           {busy ? (
-            <ActivityIndicator color={colors.onPrimary} />
+            <ActivityIndicator color={INK} />
           ) : (
-            <Text style={styles.buttonText}>Change Password</Text>
+            <Text style={styles.buttonText}>Save new password</Text>
           )}
-        </TouchableOpacity>
+        </Press>
       </ScrollView>
     </KeyboardAvoidingView>
   );

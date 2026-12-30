@@ -1,18 +1,11 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useState, useMemo } from 'react';
-import {
-  ActivityIndicator,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useCallback, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, column, Empty, Head, Loading, Screen } from '../components/Page';
+import Ticket, { INK, PAPER } from '../components/Ticket';
 import { Text } from '../components/Type';
-import BackButton from '../components/BackButton';
-import { useFormStyles } from '../constants/formStyles';
-import { type Palette } from '../constants/theme';
 import { useTheme } from '../hooks/useTheme';
 import { apiRequest } from '../utils/api';
 import { readItem, removeItem, writeItem } from '../utils/tokenStorage';
@@ -43,28 +36,23 @@ interface Subscription {
 }
 
 const BENEFITS = [
-  'Accept every booking request, with no limit',
-  'See who wants to hire you straight away',
-  'Chat, call and WhatsApp on all your bookings',
+  'Say yes to every request',
+  'See who wants to hire you',
+  'Call, chat and WhatsApp on every job',
 ];
 
 function AllowanceRow({ label, allowance }: { label: string; allowance: Allowance }) {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
-    <View style={styles.allowanceRow}>
-      <Text style={styles.allowanceLabel}>{label}</Text>
-      <Text style={styles.allowanceValue}>
-        {allowance.remaining} of {allowance.free_limit} left
-      </Text>
+    <View style={[styles.allowance, { borderTopColor: colors.border }]} accessible accessibilityLabel={`${label}: ${allowance.remaining} of ${allowance.free_limit} left`}>
+      <Text style={[styles.left, { color: colors.text }]}>{allowance.remaining}</Text>
+      <Text style={[styles.allowanceLabel, { color: colors.textSecondary }]}>{label}</Text>
     </View>
   );
 }
 
 export default function SubscribeScreen() {
-  const { colors } = useTheme();
-  const formStyles = useFormStyles();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const { colors, scheme } = useTheme();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -162,134 +150,95 @@ export default function SubscribeScreen() {
     fetchSubscription();
   };
 
+  const until = subscription?.expires
+    ? new Date(subscription.expires).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    : null;
+
   return (
-    <View style={formStyles.safe}>
-      <View style={formStyles.header}>
-        <BackButton />
-        <Text style={formStyles.title} accessibilityRole="header">Subscription</Text>
-        <View style={formStyles.headerSpacer} />
-      </View>
+    <Screen>
+      <ScrollView contentContainerStyle={column} showsVerticalScrollIndicator={false}>
+        <Head title={subscription?.is_subscribed ? 'You are subscribed' : 'Take every job'} />
 
-      {loading ? (
-        <ActivityIndicator color={colors.primary} style={styles.loader} />
-      ) : (
-        <ScrollView contentContainerStyle={formStyles.content}>
-          {error ? (
-            <Text style={formStyles.error} accessibilityRole="alert">
-              {error}
-            </Text>
-          ) : null}
-          {notice ? (
-            <Text style={formStyles.success} accessibilityRole="alert">
-              {notice}
-            </Text>
-          ) : null}
+        {loading ? <Loading /> : null}
+        {error && subscription ? <Text style={[styles.says, { color: colors.danger }]} accessibilityRole="alert">{error}</Text> : null}
+        {notice ? <Text style={[styles.says, { color: colors.success }]} accessibilityRole="alert">{notice}</Text> : null}
 
-          {subscription?.is_subscribed ? (
-            <View style={formStyles.card}>
-              <Text style={formStyles.cardTitle}>You&apos;re subscribed</Text>
-              <Text style={formStyles.cardBody}>
-                All your bookings are unlocked.
-                {subscription.expires
-                  ? ` Your subscription runs until ${new Date(subscription.expires).toLocaleDateString(undefined, {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    })}.`
-                  : ''}
+        {!loading && !subscription ? (
+          <Empty icon="cloud-offline" title="Couldn't load this" sub={error || 'Check your connection and try again.'} action="Try again" onAction={fetchSubscription} />
+        ) : null}
+
+        {subscription?.is_subscribed ? (
+          <Text style={[styles.intro, { color: colors.textSecondary }]}>
+            All your bookings are open.{until ? ` This runs until ${until}.` : ''}
+          </Text>
+        ) : null}
+
+        {subscription && !subscription.is_subscribed ? (
+          <>
+            {subscription.needs_upgrade ? (
+              <Text style={[styles.says, { color: colors.danger }]} accessibilityRole="alert">
+                Your {subscription.current_tier_label} plan doesn&apos;t cover the skills you offer now. Move up to {subscription.plan.label} to open your bookings again.
               </Text>
-            </View>
-          ) : subscription ? (
-            <>
-              <Text style={formStyles.intro}>
-                Browsing and sending booking requests is always free. Your first bookings are free
-                too. After that, a subscription unlocks every booking.
-              </Text>
+            ) : null}
 
-              <View style={formStyles.card}>
-                <Text style={formStyles.cardTitle}>Your free bookings</Text>
-                <AllowanceRow label="Jobs you accept" allowance={subscription.provider} />
-                <AllowanceRow label="Bookings you make" allowance={subscription.client} />
-              </View>
-
-              {subscription.needs_upgrade ? (
-                <Text style={formStyles.error} accessibilityRole="alert">
-                  Your {subscription.current_tier_label} subscription doesn&apos;t cover the skills you
-                  offer now. Move up to {subscription.plan.label} to unlock your bookings again.
-                </Text>
-              ) : null}
-
-              <View style={formStyles.card}>
-                <Text style={formStyles.cardTitle}>{subscription.plan.label} plan</Text>
-                <Text style={styles.planNote}>
-                  {subscription.plan.tier === 'client'
-                    ? 'For people who book services.'
-                    : 'Your plan depends on the kind of work you offer.'}
-                </Text>
-                {BENEFITS.map((benefit) => (
-                  <View key={benefit} style={styles.benefitRow}>
-                    <Text style={styles.benefitDot} aria-hidden>•</Text>
-                    <Text style={styles.benefitText}>{benefit}</Text>
-                  </View>
-                ))}
-                {subscription.price_text ? (
-                  <Text style={styles.price}>{subscription.price_text}</Text>
-                ) : null}
-              </View>
-
-              {subscription.requested ? (
-                <Text style={formStyles.success} accessibilityRole="alert">
-                  We have your request and will be in touch to set up your subscription.
-                </Text>
-              ) : (
+            <Ticket
+              behind={colors.background}
+              topColour={scheme === 'dark' ? PAPER : '#FFFFFF'}
+              top={
                 <>
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    style={[formStyles.button, busy && formStyles.buttonDisabled]}
-                    onPress={subscription.payment_available ? payNow : requestSubscription}
-                    disabled={busy}
-                  >
-                    {busy ? (
-                      <ActivityIndicator color={colors.onPrimary} />
-                    ) : (
-                      <Text style={formStyles.buttonText}>
-                        {subscription.needs_upgrade
-                          ? `Upgrade to ${subscription.plan.label}`
-                          : subscription.payment_available
-                            ? 'Subscribe and Pay'
-                            : 'Subscribe'}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                  <Text style={styles.note}>
-                    {subscription.payment_available
-                      ? 'You will pay securely with Paystack by card, bank transfer or USSD.'
-                      : 'Online payment is not available yet. Tap Subscribe and we will contact you to set it up.'}
-                  </Text>
+                  <Text style={styles.plan}>{subscription.plan.label} plan</Text>
+                  {BENEFITS.map((benefit) => (
+                    <View key={benefit} style={styles.benefit}>
+                      <Ionicons name="checkmark-circle" size={22} color="#2B7049" />
+                      <Text style={styles.benefitText}>{benefit}</Text>
+                    </View>
+                  ))}
                 </>
-              )}
-            </>
-          ) : null}
-        </ScrollView>
-      )}
-    </View>
+              }
+              bottom={
+                <>
+                  {subscription.price_text ? <Text style={styles.price}>{subscription.price_text}</Text> : null}
+                  {subscription.requested ? (
+                    <Text style={styles.stubNote} accessibilityRole="alert">We have your request. We will contact you to set it up.</Text>
+                  ) : (
+                    <>
+                      <Text style={styles.stubNote}>
+                        {subscription.payment_available
+                          ? 'Pay by card, bank transfer or USSD, through Paystack.'
+                          : 'You can\'t pay in the app yet. Tap below and we will contact you.'}
+                      </Text>
+                      <Button
+                        kind="ink"
+                        busy={busy}
+                        label={subscription.needs_upgrade ? `Move up to ${subscription.plan.label}` : subscription.payment_available ? 'Subscribe and pay' : 'Ask to subscribe'}
+                        onPress={subscription.payment_available ? payNow : requestSubscription}
+                      />
+                    </>
+                  )}
+                </>
+              }
+            />
+
+            <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">Free bookings left</Text>
+            <AllowanceRow label="Jobs you say yes to" allowance={subscription.provider} />
+            <AllowanceRow label="Bookings you make" allowance={subscription.client} />
+          </>
+        ) : null}
+      </ScrollView>
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  loader: { marginTop: 40 },
-  allowanceRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 6,
-  },
-  allowanceLabel: { color: colors.textSecondary, fontSize: 14 },
-  allowanceValue: { color: colors.primary, fontSize: 14, fontWeight: '700' },
-  benefitRow: { flexDirection: 'row', marginBottom: 6 },
-  benefitDot: { color: colors.primary, fontSize: 14, lineHeight: 21, width: 16 },
-  benefitText: { flex: 1, color: colors.textSecondary, fontSize: 14, lineHeight: 21 },
-  planNote: { color: colors.textMuted, fontSize: 13, marginBottom: 10 },
-  price: { color: colors.text, fontSize: 18, fontWeight: '700', marginTop: 10 },
-  note: { color: colors.textMuted, fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 14 },
+const styles = StyleSheet.create({
+  says: { fontSize: 17, lineHeight: 24, fontWeight: '700', marginBottom: 18 },
+  intro: { fontSize: 19, lineHeight: 27 },
+  plan: { color: INK, fontSize: 27, letterSpacing: -0.8, fontWeight: '700', marginBottom: 14 },
+  benefit: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 11 },
+  benefitText: { flex: 1, color: INK, fontSize: 18, lineHeight: 23 },
+  price: { color: INK, fontSize: 32, lineHeight: 35, letterSpacing: -1.1, fontWeight: '700' },
+  stubNote: { color: INK, fontSize: 16, lineHeight: 22, marginTop: 4, marginBottom: 14 },
+  heading: { fontSize: 25, letterSpacing: -0.8, fontWeight: '700', marginTop: 34, marginBottom: 10 },
+  allowance: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 66, borderTopWidth: 1 },
+  left: { minWidth: 34, fontSize: 34, letterSpacing: -1.2, fontWeight: '700' },
+  allowanceLabel: { flex: 1, fontSize: 18 },
 });

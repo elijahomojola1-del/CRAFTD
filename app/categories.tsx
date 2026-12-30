@@ -1,38 +1,23 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useStill } from '../hooks/useStill';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import BackButton from '../components/BackButton';
 import Press from '../components/Press';
 import { AMBER, INK } from '../components/Ticket';
 import { Text, TextInput } from '../components/Type';
 import { type Palette } from '../constants/theme';
+import { TRADE_LIST } from '../constants/trades';
 import { useTheme } from '../hooks/useTheme';
-
-const CATEGORIES = [
-  { name: 'Design', slug: 'design' },
-  { name: 'Development', slug: 'development' },
-  { name: 'Writing', slug: 'writing' },
-  { name: 'Tutoring', slug: 'tutoring' },
-  { name: 'Marketing', slug: 'marketing' },
-  { name: 'Business Support', slug: 'business_support' },
-  { name: 'Home Repairs', slug: 'home_repairs' },
-  { name: 'Cleaning', slug: 'cleaning' },
-  { name: 'Construction', slug: 'construction' },
-  { name: 'Automotive', slug: 'automotive' },
-  { name: 'Beauty & Fashion', slug: 'beauty_fashion' },
-  { name: 'Events', slug: 'events' },
-  { name: 'Transport & Errands', slug: 'transport_errands' },
-  { name: 'Health & Fitness', slug: 'health_fitness' },
-  { name: 'Other', slug: 'other' },
-];
 
 export default function CategoriesScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
-  const still = useReducedMotion();
+  const still = useStill();
   const [query, setQuery] = useState('');
 
   const runSearch = () => {
@@ -63,7 +48,7 @@ export default function CategoriesScreen() {
           </Press>
         </View>
 
-        {CATEGORIES.map((cat, i) => (
+        {TRADE_LIST.map((cat, i) => (
           <Animated.View key={cat.slug} entering={still ? undefined : FadeInDown.delay(Math.min(i, 9) * 45).duration(320)}>
             <Press depth={0.98} accessibilityLabel={cat.name} style={[styles.row, i > 0 && styles.line]} onPress={() => router.push(`/gigs?category=${encodeURIComponent(cat.slug)}`)}>
               <Text style={styles.name}>{cat.name}</Text>

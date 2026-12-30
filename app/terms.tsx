@@ -1,10 +1,8 @@
-import { useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { column, Head, Screen } from "../components/Page";
 import { Text } from "../components/Type";
-import { type Palette } from "../constants/theme";
-import { useTheme } from "../hooks/useTheme";
-import BackButton from "../components/BackButton";
 import { BUSINESS } from "../config/business";
+import { useTheme } from "../hooks/useTheme";
 
 const LAST_UPDATED = "October 2026";
 
@@ -51,7 +49,7 @@ const TERMS: PolicySection[] = [
     heading: "Bookings and payment",
     bullets: [
       "A booking request is a request, not a confirmed job. It is confirmed only when the provider accepts it.",
-      "Gigs do not list a price. The client and the provider agree the price between themselves, in chat or by phone.",
+      "A gig can show a starting price. The client and the provider agree the price between themselves, in chat or by phone.",
       "CRAFTD does not collect, hold or refund payment for jobs. Agree the price and how it will be paid directly with the other person.",
       "Either side can cancel a booking before the job is done. Please do it early.",
     ],
@@ -74,7 +72,7 @@ const TERMS: PolicySection[] = [
       "CRAFTD takes no payment for the jobs themselves, so there is nothing for CRAFTD to refund on a job.",
       "For subscriptions, the refund terms are shown to you before you pay.",
       "Any deposit or payment is made directly to the provider. A refund is a matter between you and that provider, so agree the terms in chat before you pay.",
-      "A client can cancel a pending or accepted booking in My Bookings. A provider can decline a request in Job Requests.",
+      "A client can cancel a pending or accepted booking in My bookings. A provider can decline a request in My requests.",
       "If a job goes wrong, tell us. We can remove listings and suspend accounts, but we cannot recover money paid outside the app.",
     ],
   },
@@ -172,25 +170,20 @@ const PRIVACY: PolicySection[] = [
 
 function PolicyBlock({ title, sections }: { title: string; sections: PolicySection[] }) {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.block}>
-      <Text style={styles.blockTitle} accessibilityRole="header">
-        {title}
-      </Text>
+      <Text style={[styles.blockTitle, { color: colors.primary }]} accessibilityRole="header">{title}</Text>
       {sections.map((section) => (
         <View key={section.heading} style={styles.section}>
-          <Text style={styles.heading}>{section.heading}</Text>
+          <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">{section.heading}</Text>
           {section.bullets?.map((bullet) => (
-            <View key={bullet} style={styles.bulletRow}>
-              <Text style={styles.bulletDot} aria-hidden>•</Text>
-              <Text style={styles.bulletText}>{bullet}</Text>
+            <View key={bullet} style={styles.bullet}>
+              <View style={[styles.dot, { backgroundColor: colors.primary }]} />
+              <Text style={[styles.words, styles.fill, { color: colors.textSecondary }]}>{bullet}</Text>
             </View>
           ))}
           {section.paragraphs?.map((paragraph) => (
-            <Text key={paragraph} style={styles.paragraph}>
-              {paragraph}
-            </Text>
+            <Text key={paragraph} style={[styles.words, { color: colors.textSecondary }]}>{paragraph}</Text>
           ))}
         </View>
       ))}
@@ -200,84 +193,38 @@ function PolicyBlock({ title, sections }: { title: string; sections: PolicySecti
 
 export default function TermsScreen() {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
-    <View style={styles.safe}>
-      <View style={styles.header}>
-        <BackButton />
-        <Text style={styles.title} accessibilityRole="header">Terms & Privacy</Text>
-        <View style={{ width: 40 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.updated}>Last updated: {LAST_UPDATED}</Text>
-        <PolicyBlock title="Terms of Use" sections={TERMS} />
-        <PolicyBlock title="Privacy Policy" sections={PRIVACY} />
+    <Screen>
+      <ScrollView contentContainerStyle={column} showsVerticalScrollIndicator={false}>
+        <Head title="Terms and privacy" />
+        <Text style={[styles.updated, { color: colors.textMuted }]}>Last updated: {LAST_UPDATED}</Text>
+        <PolicyBlock title="Terms of use" sections={TERMS} />
+        <PolicyBlock title="Privacy policy" sections={PRIVACY} />
 
         {BUSINESS_ROWS.length > 0 && (
           <View style={styles.block}>
-            <Text style={styles.blockTitle} accessibilityRole="header">
-              Who we are
-            </Text>
-            <View style={styles.section}>
-              {BUSINESS_ROWS.map((row) => (
-                <Text key={row.label} style={styles.paragraph}>
-                  <Text style={styles.businessLabel}>{row.label}: </Text>
-                  {row.value}
-                </Text>
-              ))}
-            </View>
+            <Text style={[styles.blockTitle, { color: colors.primary }]} accessibilityRole="header">Who we are</Text>
+            {BUSINESS_ROWS.map((row) => (
+              <Text key={row.label} style={[styles.words, { color: colors.textSecondary }]}>
+                <Text style={{ color: colors.text, fontWeight: "700" }}>{row.label}: </Text>
+                {row.value}
+              </Text>
+            ))}
           </View>
         )}
       </ScrollView>
-    </View>
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  backButton: {
-    paddingVertical: 8,
-    paddingRight: 12,
-  },
-  backText: { color: colors.primary, fontSize: 15, fontWeight: "600" },
-  title: { fontSize: 18, fontWeight: "700", color: colors.text },
-  content: { paddingHorizontal: 20, paddingBottom: 40 },
-  updated: { fontSize: 13, color: colors.textMuted, marginBottom: 20 },
-  block: { marginBottom: 12 },
-  blockTitle: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: colors.primary,
-    marginBottom: 16,
-  },
-  section: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 14,
-  },
-  heading: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.text,
-    marginBottom: 10,
-  },
-  paragraph: {
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors.text,
-    marginBottom: 8,
-  },
-  businessLabel: { color: colors.textMuted, fontWeight: "600" },
-  bulletRow: { flexDirection: "row", marginBottom: 8 },
-  bulletDot: { color: colors.primary, fontSize: 14, lineHeight: 21, width: 16 },
-  bulletText: { flex: 1, fontSize: 14, lineHeight: 21, color: colors.text },
+const styles = StyleSheet.create({
+  updated: { fontSize: 16, marginBottom: 26 },
+  block: { marginBottom: 26 },
+  blockTitle: { fontSize: 29, lineHeight: 32, letterSpacing: -1, fontWeight: "700", marginBottom: 18 },
+  section: { marginBottom: 24 },
+  heading: { fontSize: 20, letterSpacing: -0.4, fontWeight: "700", marginBottom: 9 },
+  words: { fontSize: 17, lineHeight: 25, marginBottom: 8 },
+  bullet: { flexDirection: "row", gap: 12 },
+  dot: { width: 6, height: 6, borderRadius: 3, marginTop: 10 },
+  fill: { flex: 1 },
 });

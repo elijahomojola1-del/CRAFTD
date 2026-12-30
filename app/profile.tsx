@@ -1,43 +1,32 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useFocusEffect, useRouter } from "expo-router";
-import { getToken } from "../utils/tokenStorage";
-import { useCallback, useState, useMemo } from "react";
-import {
-  ActivityIndicator,
-  Dimensions,
-  FlatList,
-  Image,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type TextInputProps } from "react-native";
+import Animated, { ZoomIn } from "react-native-reanimated";
+import { useStill } from "../hooks/useStill";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Button, column, Empty, Face, Head, Loading, Screen, useRise, Verified } from "../components/Page";
+import Press from "../components/Press";
+import { AMBER, INK } from "../components/Ticket";
 import { Text, TextInput } from "../components/Type";
-import BackButton from "../components/BackButton";
-import { type Palette } from "../constants/theme";
+import { API_BASE_URL } from "../config/api";
 import { useTheme } from "../hooks/useTheme";
 import { Alert } from "../utils/alert";
+import { fetchWithTimeout } from "../utils/http";
+import { getToken } from "../utils/tokenStorage";
 import { appendImage } from "../utils/upload";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { API_BASE_URL } from "../config/api";
-import { fetchWithTimeout } from '../utils/http';
 
-const SCREEN_WIDTH = Dimensions.get("window").width;
-const SCREEN_HEIGHT = Dimensions.get("window").height;
-
-// Grid layout math: 3 columns, with consistent gaps on both sides and between tiles
-const GRID_PADDING = 20;
+// The space between the work photos, three to a row.
 const GRID_GAP = 8;
-const GRID_COLUMNS = 3;
-const TILE_SIZE =
-  (SCREEN_WIDTH - GRID_PADDING * 2 - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS;
 
 export default function ProfileScreen() {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const rise = useRise();
+  const still = useStill();
+  const { width } = useWindowDimensions();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState<any>(null);
   const [portfolio, setPortfolio] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,10 +46,10 @@ export default function ProfileScreen() {
       const token = await getToken();
 
       const [profileRes, portfolioRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/app/profile/`, {
+        fetchWithTimeout(`${API_BASE_URL}/app/profile/`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
-        fetch(`${API_BASE_URL}/app/portfolio/`, {
+        fetchWithTimeout(`${API_BASE_URL}/app/portfolio/`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
@@ -254,373 +243,140 @@ export default function ProfileScreen() {
     }, [])
   );
 
-  return (
-    <View style={styles.safe}>
-      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
-        <BackButton />
-        <Text style={styles.title} accessibilityRole="header">My Profile</Text>
-        <TouchableOpacity accessibilityRole="button"
-          accessibilityLabel="Settings"
-          onPress={() => router.push("/settings")}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Text style={styles.settingsIcon}>⚙</Text>
-        </TouchableOpacity>
-      </View>
+  const tile = (Math.min(width, 560) - 40 - GRID_GAP * 2) / 3 - 0.5;
+  const photo = viewingIndex !== null ? portfolio[viewingIndex] : null;
 
-      {loading ? (
-        <View style={styles.emptyState}>
-          <ActivityIndicator color={colors.primary} size="large" />
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity accessibilityRole="button"
-            accessibilityLabel="Change profile photo"
-            style={styles.avatarWrap}
-            onPress={handleAvatarPress}
-            disabled={uploadingAvatar}
-          >
-            {profile?.profile_picture ? (
-              <Image
-                source={{ uri: profile.profile_picture }}
-                style={styles.avatar}
-                accessible
-                accessibilityLabel="Your profile photo"
-              />
-            ) : (
-              <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Text style={styles.avatarInitial}>
-                  {profile?.username?.[0]?.toUpperCase() || "?"}
-                </Text>
-              </View>
-            )}
-            <View style={styles.avatarEditBadge}>
-              {uploadingAvatar ? (
-                <ActivityIndicator color={colors.onPrimary} size="small" />
-              ) : (
-                <Text style={styles.avatarEditText}>✎</Text>
-              )}
-            </View>
-          </TouchableOpacity>
-
-          <View style={styles.nameRow}>
-            <Text style={styles.username}>{profile?.username}</Text>
-            {profile?.is_verified && (
-              <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedText}>Verified</Text>
-              </View>
-            )}
-          </View>
-          <Text style={styles.gigCount}>
-            {profile?.gig_count || 0} gig{profile?.gig_count === 1 ? "" : "s"} posted
-          </Text>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Name</Text>
-            <TextInput
-              style={styles.input}
-              value={displayName}
-              onChangeText={setDisplayName}
-              placeholder="Your name or business name"
-              accessibilityLabel="Your name or business name"
-              placeholderTextColor={colors.textMuted}
-              autoCapitalize="words"
-              maxLength={80}
-            />
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Bio</Text>
-            <TextInput
-              style={[styles.input, styles.bioInput]}
-              value={bio}
-              onChangeText={setBio}
-              placeholder="Tell clients about yourself"
-              accessibilityLabel="Bio"
-              placeholderTextColor={colors.textMuted}
-              multiline
-              maxLength={500}
-            />
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Location</Text>
-            <TextInput
-              style={styles.input}
-              value={location}
-              onChangeText={setLocation}
-              placeholder="e.g. Lagos, Nigeria"
-              accessibilityLabel="Location"
-              returnKeyType="next"
-              placeholderTextColor={colors.textMuted}
-            />
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Phone Number</Text>
-            <TextInput
-              style={styles.input}
-              value={phoneNumber}
-              onChangeText={setPhoneNumber}
-              placeholder="e.g. 08012345678"
-              placeholderTextColor={colors.textMuted}
-              keyboardType="phone-pad"
-              accessibilityLabel="Phone number"
-              autoComplete="tel"
-              textContentType="telephoneNumber"
-            />
-          </View>
-
-          <TouchableOpacity accessibilityRole="button"
-            style={styles.saveButton}
-            onPress={handleSave}
-            disabled={saving}
-          >
-            {saving ? (
-              <ActivityIndicator color={colors.onPrimary} />
-            ) : (
-              <Text style={styles.saveButtonText}>Save Changes</Text>
-            )}
-          </TouchableOpacity>
-
-          <View style={styles.portfolioSection}>
-            <Text style={styles.label}>Portfolio</Text>
-
-            <View style={styles.grid}>
-              {portfolio.map((item, index) => (
-                <TouchableOpacity accessibilityRole="button"
-                  key={item.id}
-                  accessibilityLabel={`Portfolio photo ${index + 1}. Hold to delete.`}
-                  style={styles.gridTile}
-                  onPress={() => setViewingIndex(index)}
-                  onLongPress={() => handleDeletePortfolioImage(item.id)}
-                >
-                  <Image
-                    source={{ uri: item.image }}
-                    style={styles.gridImage}
-                    accessible
-                    accessibilityLabel={item.caption || `Portfolio photo ${index + 1}`}
-                  />
-                </TouchableOpacity>
-              ))}
-
-              <TouchableOpacity accessibilityRole="button"
-                accessibilityLabel="Add a portfolio photo"
-                style={[styles.gridTile, styles.addTile]}
-                onPress={handleAddPortfolioImage}
-                disabled={uploading}
-              >
-                {uploading ? (
-                  <ActivityIndicator color={colors.primary} />
-                ) : (
-                  <Text style={styles.addPortfolioText}>+</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-
-            {portfolio.length > 0 && (
-              <Text style={styles.portfolioHint}>Hold a photo to delete it</Text>
-            )}
-          </View>
-
-          {/* Portfolio photo viewer */}
-          <Modal
-            visible={viewingIndex !== null}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setViewingIndex(null)}
-          >
-            <View style={styles.modalOverlay}>
-              <TouchableOpacity accessibilityRole="button"
-                accessibilityLabel="Close photo"
-                style={styles.modalClose}
-                onPress={() => setViewingIndex(null)}
-              >
-                <Text style={styles.modalCloseText}>✕</Text>
-              </TouchableOpacity>
-
-              {viewingIndex !== null && (
-                <FlatList
-                  style={styles.modalFlatList}
-                  data={portfolio}
-                  keyExtractor={(item) => String(item.id)}
-                  horizontal
-                  pagingEnabled
-                  initialScrollIndex={viewingIndex}
-                  getItemLayout={(_, index) => ({
-                    length: SCREEN_WIDTH,
-                    offset: SCREEN_WIDTH * index,
-                    index,
-                  })}
-                  showsHorizontalScrollIndicator={false}
-                  renderItem={({ item, index }) => (
-                    <View style={styles.modalImageWrap}>
-                      <Image
-                        accessible
-                        accessibilityLabel={item.caption || `Portfolio photo ${index + 1}`}
-                        source={{ uri: item.image }}
-                        style={styles.modalImage}
-                        resizeMode="contain"
-                      />
-                    </View>
-                  )}
-                />
-              )}
-            </View>
-          </Modal>
-
-          {/* Profile photo viewer */}
-          <Modal
-            visible={avatarModalVisible}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setAvatarModalVisible(false)}
-          >
-            <View style={styles.modalOverlay}>
-              <TouchableOpacity accessibilityRole="button"
-                accessibilityLabel="Close photo"
-                style={styles.modalClose}
-                onPress={() => setAvatarModalVisible(false)}
-              >
-                <Text style={styles.modalCloseText}>✕</Text>
-              </TouchableOpacity>
-
-              <View style={styles.modalImageWrap}>
-                <Image
-                  accessible
-                  accessibilityLabel="Your profile photo"
-                  source={{ uri: profile?.profile_picture }}
-                  style={styles.modalImage}
-                  resizeMode="contain"
-                />
-              </View>
-            </View>
-          </Modal>
-        </ScrollView>
-      )}
+  const field = (label: string, value: string, change: (text: string) => void, more: TextInputProps) => (
+    <View style={styles.field}>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
+      <TextInput
+        {...more}
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={change}
+        placeholderTextColor={colors.textMuted}
+        style={[styles.input, { color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }, more.multiline && styles.tall]}
+      />
     </View>
+  );
+
+  return (
+    <Screen>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView contentContainerStyle={column} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <Head
+            right={
+              <Press accessibilityLabel="Settings" style={styles.gear} onPress={() => router.push("/settings")}>
+                <Ionicons name="settings" size={24} color={colors.text} />
+              </Press>
+            }
+          />
+
+          {loading && !profile ? (
+            <Loading />
+          ) : !profile ? (
+            <Empty icon="cloud-offline" title="Couldn't load your profile" sub="Check your connection and try again." action="Try again" onAction={fetchProfile} />
+          ) : (
+            <>
+              <Animated.View entering={rise(0)} style={styles.person}>
+                <Press accessibilityLabel="Change profile photo" onPress={handleAvatarPress} disabled={uploadingAvatar}>
+                  <Face name={profile.display_name || profile.username} photo={profile.profile_picture} size={96} label="Your profile photo" />
+                  <View style={[styles.camera, { borderColor: colors.background }]}>
+                    {uploadingAvatar ? <ActivityIndicator color={INK} size="small" /> : <Ionicons name="camera" size={18} color={INK} />}
+                  </View>
+                </Press>
+                <View style={styles.personWords}>
+                  <Text style={[styles.name, { color: colors.text }]} accessibilityRole="header">{profile.display_name || profile.username}</Text>
+                  {profile.is_verified ? <Verified /> : null}
+                  <Text style={[styles.count, { color: colors.textSecondary }]}>
+                    {profile.gig_count || 0} skill{profile.gig_count === 1 ? "" : "s"} listed
+                  </Text>
+                </View>
+              </Animated.View>
+
+              <Animated.View entering={rise(1)}>
+                {field("Name", displayName, setDisplayName, { placeholder: "Your name or business name", autoCapitalize: "words", maxLength: 80 })}
+                {field("About you", bio, setBio, { placeholder: "What do you do, and for how long?", multiline: true, maxLength: 500 })}
+                {field("Location", location, setLocation, { placeholder: "Lagos, Nigeria" })}
+                {field("Phone number", phoneNumber, setPhoneNumber, { placeholder: "08012345678", keyboardType: "phone-pad", autoComplete: "tel", textContentType: "telephoneNumber" })}
+                <Button label="Save" busy={saving} onPress={handleSave} style={{ marginTop: 4 }} />
+              </Animated.View>
+
+              <Animated.View entering={rise(2)} style={styles.work}>
+                <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">Photos of my work</Text>
+                <View style={styles.grid}>
+                  <Press accessibilityLabel="Add a photo of my work" onPress={handleAddPortfolioImage} disabled={uploading} style={[styles.tile, styles.add, { width: tile, height: tile }]}>
+                    {uploading ? <ActivityIndicator color={INK} /> : <Ionicons name="add" size={38} color={INK} />}
+                  </Press>
+                  {portfolio.map((item, index) => (
+                    <Animated.View key={item.id} entering={still ? undefined : ZoomIn.delay(index * 45).springify().damping(15)}>
+                      <Press accessibilityLabel={`${item.caption || `Photo ${index + 1}`}. Open it`} onPress={() => setViewingIndex(index)} onLongPress={() => handleDeletePortfolioImage(item.id)}>
+                        <Image source={{ uri: item.image }} style={[styles.tile, { width: tile, height: tile, backgroundColor: colors.surface }]} contentFit="cover" transition={200} />
+                      </Press>
+                    </Animated.View>
+                  ))}
+                </View>
+              </Animated.View>
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      {/* One of the work photos, full size */}
+      <Viewer
+        uri={photo?.image}
+        label={photo?.caption || `Photo ${(viewingIndex ?? 0) + 1}`}
+        onClose={() => setViewingIndex(null)}
+        onBack={viewingIndex ? () => setViewingIndex(viewingIndex - 1) : undefined}
+        onNext={viewingIndex !== null && viewingIndex < portfolio.length - 1 ? () => setViewingIndex(viewingIndex + 1) : undefined}
+        onDelete={photo ? () => { setViewingIndex(null); handleDeletePortfolioImage(photo.id); } : undefined}
+      />
+      <Viewer uri={avatarModalVisible ? profile?.profile_picture : undefined} label="Your profile photo" onClose={() => setAvatarModalVisible(false)} />
+    </Screen>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-  },
-  backText: { color: colors.primary, fontSize: 15, fontWeight: "600" },
-  title: { fontSize: 18, fontWeight: "700", color: colors.text },
-  settingsIcon: { fontSize: 20, color: colors.primary },
-  emptyState: { flex: 1, justifyContent: "center", alignItems: "center" },
-  content: { paddingHorizontal: 20, paddingBottom: 40 },
-  avatarWrap: { alignItems: "center", marginBottom: 28, alignSelf: "center" },
-  avatar: { width: 90, height: 90, borderRadius: 45, marginBottom: 12 },
-  avatarPlaceholder: {
-    backgroundColor: colors.surface,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarInitial: { fontSize: 32, fontWeight: "700", color: colors.primary },
-  avatarEditBadge: {
-    position: "absolute",
-    bottom: 8,
-    right: -4,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.primary,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: colors.background,
-  },
-  avatarEditText: { fontSize: 12, color: colors.onPrimary, fontWeight: "700" },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 8, justifyContent: "center" },
-  username: { fontSize: 20, fontWeight: "700", color: colors.text },
-  verifiedBadge: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  verifiedText: { fontSize: 11, fontWeight: "700", color: colors.onPrimary },
-  gigCount: { fontSize: 13, color: colors.textMuted, marginTop: 6, textAlign: "center" },
-  fieldGroup: { marginBottom: 20, marginTop: 6 },
-  label: { fontSize: 13, fontWeight: "600", color: colors.textMuted, marginBottom: 6 },
-  value: { fontSize: 15, color: colors.text },
-  input: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: colors.text,
-  },
-  bioInput: { minHeight: 90, textAlignVertical: "top" },
-  saveButton: {
-    backgroundColor: colors.primary,
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: "center",
-    marginTop: 10,
-  },
-  saveButtonText: { color: colors.onPrimary, fontWeight: "700", fontSize: 15 },
-  portfolioSection: { marginTop: 10 },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "flex-start",
-    gap: GRID_GAP,
-  },
-  gridTile: {
-    width: TILE_SIZE,
-    height: TILE_SIZE,
-    borderRadius: 10,
-    overflow: "hidden",
-    backgroundColor: colors.surface,
-  },
-  gridImage: { width: "100%", height: "100%" },
-  addTile: {
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderStyle: "dashed",
-  },
-  addPortfolioText: { fontSize: 28, color: colors.primary, fontWeight: "700" },
-  portfolioHint: { fontSize: 11, color: colors.textMuted, marginTop: 10 },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.8)",
-  },
-  modalClose: {
-    position: "absolute",
-    top: 50,
-    right: 20,
-    zIndex: 10,
-    padding: 10,
-  },
-  modalCloseText: {
-    fontSize: 28,
-    color: colors.primary,
-    fontWeight: "700",
-  },
-  modalFlatList: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
-  },
-  modalImage: {
-    width: "100%",
-    height: "100%",
-  },
-  modalImageWrap: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
+function Viewer({ uri, label, onClose, onBack, onNext, onDelete }: { uri?: string; label: string; onClose: () => void; onBack?: () => void; onNext?: () => void; onDelete?: () => void }) {
+  const insets = useSafeAreaInsets();
+  const tool = (icon: keyof typeof Ionicons.glyphMap, name: string, go: () => void) => (
+    <Press accessibilityLabel={name} style={styles.tool} onPress={go}><Ionicons name={icon} size={26} color="#FFFFFF" /></Press>
+  );
+  return (
+    <Modal visible={!!uri} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <View style={[styles.viewer, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}>
+        <View style={styles.tools}>
+          {onDelete ? tool("trash", "Delete this photo", onDelete) : <View />}
+          {tool("close", "Close photo", onClose)}
+        </View>
+        <Image source={{ uri }} style={{ flex: 1 }} contentFit="contain" transition={150} accessible accessibilityLabel={label} />
+        {onBack || onNext ? (
+          <View style={styles.tools}>
+            {onBack ? tool("arrow-back", "Photo before", onBack) : <View />}
+            {onNext ? tool("arrow-forward", "Next photo", onNext) : <View />}
+          </View>
+        ) : null}
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  gear: { width: 48, height: 44, marginRight: -12, alignItems: "center", justifyContent: "center" },
+  person: { flexDirection: "row", alignItems: "center", gap: 18, marginBottom: 26 },
+  personWords: { flex: 1, gap: 4 },
+  camera: { position: "absolute", right: -4, bottom: -4, width: 38, height: 38, borderRadius: 19, borderWidth: 3, backgroundColor: AMBER, alignItems: "center", justifyContent: "center" },
+  name: { fontSize: 33, lineHeight: 35, letterSpacing: -1.2, fontWeight: "700" },
+  count: { fontSize: 17 },
+  field: { marginBottom: 16 },
+  label: { fontSize: 16, fontWeight: "700", marginBottom: 7 },
+  input: { minHeight: 54, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 13, fontSize: 17 },
+  tall: { minHeight: 112, lineHeight: 23, textAlignVertical: "top" },
+  work: { marginTop: 34 },
+  heading: { fontSize: 25, letterSpacing: -0.8, fontWeight: "700", marginBottom: 12 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: GRID_GAP },
+  tile: { borderRadius: 14 },
+  add: { backgroundColor: AMBER, alignItems: "center", justifyContent: "center" },
+  viewer: { flex: 1, backgroundColor: "rgba(0,0,0,0.94)" },
+  tools: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 12 },
+  tool: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
 });

@@ -2,7 +2,9 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown, FadeOutUp, useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
+import { useWide } from '../hooks/useWide';
+import { useStill } from '../hooks/useStill';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GROUND, Mark } from '../components/Entry';
 import Press from '../components/Press';
@@ -14,7 +16,7 @@ import { getToken } from '../utils/tokenStorage';
 export default function WelcomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const still = useReducedMotion();
+  const still = useStill();
   const { width, height } = useWindowDimensions();
   const [trade, setTrade] = useState(0);
   const [here, setHere] = useState(true);
@@ -48,7 +50,7 @@ export default function WelcomeScreen() {
   }, []));
 
   const card = Math.min(width * 0.76, 360, (height - insets.top - insets.bottom - 370) * 0.82);
-  const wide = width >= 900;
+  const wide = useWide();
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 20 }]}>

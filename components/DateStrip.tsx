@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import Press from './Press';
+import { INK, INK_SOFT, PAPER } from './Ticket';
 import { Text } from './Type';
-import { type Palette } from '../constants/theme';
-import { useTheme } from '../hooks/useTheme';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -21,10 +21,8 @@ interface DateStripProps {
   days?: number;
 }
 
-// A sideways-scrolling row of upcoming days to tap, starting from today.
+// Printed on a job ticket: a sideways-scrolling row of upcoming days to tap, starting from today.
 export default function DateStrip({ value, onChange, days = 60 }: DateStripProps) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
   const options = useMemo(() => {
     const today = new Date();
     return Array.from({ length: days }, (_, offset) => {
@@ -49,10 +47,10 @@ export default function DateStrip({ value, onChange, days = 60 }: DateStripProps
       {options.map((option) => {
         const selected = option.key === value;
         return (
-          <TouchableOpacity
+          <Press
             key={option.key}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            accessibilityState={{ selected, checked: selected }}
             accessibilityLabel={option.spoken}
             style={[styles.day, selected && styles.daySelected]}
             onPress={() => onChange(option.key)}
@@ -60,25 +58,19 @@ export default function DateStrip({ value, onChange, days = 60 }: DateStripProps
             <Text style={[styles.weekday, selected && styles.textSelected]}>{option.weekday}</Text>
             <Text style={[styles.dayNumber, selected && styles.textSelected]}>{option.day}</Text>
             <Text style={[styles.month, selected && styles.textSelected]}>{option.month}</Text>
-          </TouchableOpacity>
+          </Press>
         );
       })}
     </ScrollView>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  row: { gap: 8, paddingVertical: 2 },
-  day: {
-    width: 64,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-  },
-  daySelected: { backgroundColor: colors.primary },
-  weekday: { fontSize: 12, color: colors.textMuted, fontWeight: '600' },
-  dayNumber: { fontSize: 20, color: colors.text, fontWeight: '700', marginVertical: 2 },
-  month: { fontSize: 12, color: colors.textMuted },
-  textSelected: { color: colors.onPrimary },
+const styles = StyleSheet.create({
+  row: { gap: 8, paddingVertical: 2, paddingHorizontal: 22 },
+  day: { width: 66, paddingVertical: 10, borderRadius: 14, backgroundColor: '#ECE5D9', alignItems: 'center' },
+  daySelected: { backgroundColor: INK },
+  weekday: { fontSize: 14, color: INK_SOFT },
+  dayNumber: { fontSize: 27, lineHeight: 30, letterSpacing: -0.8, color: INK, fontWeight: '700' },
+  month: { fontSize: 14, color: INK_SOFT },
+  textSelected: { color: PAPER },
 });

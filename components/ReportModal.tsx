@@ -1,15 +1,12 @@
-import { useState, useMemo } from "react";
-import {
-  ActivityIndicator,
-  Modal,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { Text, TextInput } from "./Type";
-import { type Palette } from "../constants/theme";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useTheme } from "../hooks/useTheme";
 import { apiRequest } from "../utils/api";
+import { Button } from "./Page";
+import Press from "./Press";
+import Sheet from "./Sheet";
+import { Text, TextInput } from "./Type";
 
 const REASONS = [
   { value: "scam", label: "Scam or fraud" },
@@ -28,7 +25,6 @@ interface ReportModalProps {
 
 export default function ReportModal({ visible, userId, userName, onClose }: ReportModalProps) {
   const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,131 +59,58 @@ export default function ReportModal({ visible, userId, userName, onClose }: Repo
     setSent(true);
   };
 
+  if (sent) {
+    return (
+      <Sheet visible={visible} onClose={close} title="Report sent" sub={`Thank you. We will look into it. You can also block ${userName}, so they can't book or message you.`}>
+        <Button label="Done" onPress={close} style={{ marginTop: 22 }} />
+      </Sheet>
+    );
+  }
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <View style={styles.overlay}>
-        <View style={styles.card}>
-          {sent ? (
-            <>
-              <Text style={styles.title} accessibilityRole="header">Report sent</Text>
-              <Text style={styles.sub}>
-                Thank you. We will look into it. You can also block {userName} so they can&apos;t
-                book or message you.
-              </Text>
-              <TouchableOpacity accessibilityRole="button" style={styles.submitButton} onPress={close}>
-                <Text style={styles.submitButtonText}>Done</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <Text style={styles.title} accessibilityRole="header">Report {userName}</Text>
-              <Text style={styles.sub}>What went wrong? Your report is not shown to them.</Text>
-
-              {REASONS.map((item) => {
-                const selected = reason === item.value;
-                return (
-                  <TouchableOpacity
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected }}
-                    key={item.value}
-                    style={[styles.reason, selected && styles.reasonSelected]}
-                    onPress={() => setReason(item.value)}
-                  >
-                    <Text style={[styles.reasonText, selected && styles.reasonTextSelected]}>
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-
-              <TextInput
-                style={styles.input}
-                placeholder="Add details (optional)"
-                placeholderTextColor={colors.textMuted}
-                accessibilityLabel="Details, optional"
-                value={details}
-                onChangeText={setDetails}
-                multiline
-                maxLength={1000}
-              />
-
-              {error ? (
-                <Text style={styles.error} accessibilityRole="alert">
-                  {error}
-                </Text>
-              ) : null}
-
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={styles.submitButton}
-                onPress={submit}
-                disabled={busy}
-              >
-                {busy ? (
-                  <ActivityIndicator color={colors.onPrimary} />
-                ) : (
-                  <Text style={styles.submitButtonText}>Send Report</Text>
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity accessibilityRole="button" onPress={close} disabled={busy}>
-                <Text style={styles.cancelText}>Cancel</Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
+    <Sheet visible={visible} onClose={close} title={`Report ${userName}`} sub="What went wrong? They won't see this.">
+      <View style={styles.reasons} accessibilityRole="radiogroup">
+        {REASONS.map((item, i) => {
+          const selected = reason === item.value;
+          return (
+            <Press
+              key={item.value}
+              depth={0.985}
+              accessibilityRole="radio"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected, checked: selected }}
+              style={[styles.reason, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
+              onPress={() => setReason(item.value)}
+            >
+              <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={24} color={selected ? colors.primary : colors.textMuted} />
+              <Text style={[styles.reasonText, { color: colors.text }]}>{item.label}</Text>
+            </Press>
+          );
+        })}
       </View>
-    </Modal>
+
+      <TextInput
+        style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
+        placeholder="Tell us what happened, if you like"
+        placeholderTextColor={colors.textMuted}
+        accessibilityLabel="Details, optional"
+        value={details}
+        onChangeText={setDetails}
+        multiline
+        maxLength={1000}
+      />
+
+      {error ? <Text style={[styles.error, { color: colors.danger }]} accessibilityRole="alert">{error}</Text> : null}
+      <Button label="Send report" busy={busy} onPress={submit} />
+      <Button kind="plain" label="Cancel" disabled={busy} onPress={close} style={{ marginTop: 6 }} />
+    </Sheet>
   );
 }
 
-const makeStyles = (colors: Palette) => StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-  card: {
-    width: "100%",
-    maxWidth: 440,
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    padding: 24,
-  },
-  title: { fontSize: 18, fontWeight: "700", color: colors.text, marginBottom: 6 },
-  sub: { fontSize: 13, color: colors.textMuted, marginBottom: 16, lineHeight: 19 },
-  reason: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginBottom: 8,
-  },
-  reasonSelected: { borderColor: colors.primary, backgroundColor: colors.primary },
-  reasonText: { color: colors.text, fontSize: 14, fontWeight: "500" },
-  reasonTextSelected: { color: colors.onPrimary, fontWeight: "700" },
-  input: {
-    backgroundColor: colors.background,
-    borderRadius: 10,
-    padding: 14,
-    color: colors.text,
-    fontSize: 14,
-    minHeight: 80,
-    textAlignVertical: "top",
-    marginTop: 8,
-    marginBottom: 16,
-  },
-  error: { color: colors.danger, fontSize: 13, marginBottom: 12 },
-  submitButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-    marginBottom: 14,
-  },
-  submitButtonText: { color: colors.onPrimary, fontWeight: "700", fontSize: 15 },
-  cancelText: { color: colors.textMuted, fontSize: 13, textAlign: "center" },
+const styles = StyleSheet.create({
+  reasons: { marginTop: 14, marginBottom: 14 },
+  reason: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 13 },
+  reasonText: { flex: 1, fontSize: 18, fontWeight: "700", letterSpacing: -0.2 },
+  input: { minHeight: 88, borderRadius: 14, borderWidth: 1.5, padding: 15, fontSize: 17, lineHeight: 23, textAlignVertical: "top", marginBottom: 14 },
+  error: { fontSize: 16, fontWeight: "700", marginBottom: 12 },
 });

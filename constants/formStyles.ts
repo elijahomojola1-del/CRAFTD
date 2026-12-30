@@ -1,67 +1,42 @@
 import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AMBER, INK } from '../components/Ticket';
 import { useTheme } from '../hooks/useTheme';
 import type { Palette } from './theme';
 
-// Shared layout for the simple form and list screens (settings sub-pages,
-// password screens), so they all look the same.
-export const makeFormStyles = (colors: Palette) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  headerSpacer: { width: 50 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
-  content: { paddingHorizontal: 20, paddingBottom: 40 },
-  intro: { fontSize: 14, lineHeight: 20, color: colors.textMuted, marginBottom: 20 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.textMuted, marginBottom: 8 },
+// Shared layout for the simple form and list screens (settings sub-pages),
+// so they all look the same as the rest of the app.
+export const makeFormStyles = (colors: Palette, top = 0) => StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background, paddingTop: top },
+  header: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 10, paddingBottom: 18 },
+  title: { fontSize: 38, lineHeight: 41, letterSpacing: -1.4, fontWeight: '700', color: colors.text, marginTop: 8 },
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 40 },
+  intro: { fontSize: 18, lineHeight: 26, color: colors.textSecondary, marginBottom: 24 },
+  label: { fontSize: 16, fontWeight: '700', color: colors.textSecondary, marginBottom: 7 },
   input: {
     backgroundColor: colors.surface,
     color: colors.text,
-    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 14,
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 15,
-    marginBottom: 16,
+    minHeight: 54,
+    fontSize: 17,
+    marginBottom: 18,
   },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 4,
-  },
+  button: { backgroundColor: AMBER, borderRadius: 14, minHeight: 54, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: colors.onPrimary, fontSize: 15, fontWeight: '700' },
-  dangerButton: {
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  dangerButtonText: { color: colors.danger, fontSize: 15, fontWeight: '700' },
-  link: { color: colors.primary, textAlign: 'center', marginTop: 20, fontSize: 14 },
-  error: { color: colors.danger, fontSize: 14, marginBottom: 16 },
-  success: { color: colors.success, fontSize: 14, marginBottom: 16 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 14,
-  },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginBottom: 6 },
-  cardBody: { fontSize: 14, lineHeight: 21, color: colors.textSecondary },
-  empty: { fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 40 },
+  buttonText: { color: INK, fontSize: 17, fontWeight: '700' },
+  dangerButton: { borderRadius: 14, borderWidth: 1.5, borderColor: colors.danger, minHeight: 54, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  dangerButtonText: { color: colors.danger, fontSize: 17, fontWeight: '700' },
+  error: { color: colors.danger, fontSize: 16, lineHeight: 22, fontWeight: '700', marginBottom: 16 },
+  success: { color: colors.success, fontSize: 16, lineHeight: 22, fontWeight: '700', marginBottom: 16 },
 });
 
 // The shared form styles in the current light/dark palette.
 export function useFormStyles() {
   const { colors } = useTheme();
-  return useMemo(() => makeFormStyles(colors), [colors]);
+  const { top } = useSafeAreaInsets();
+  return useMemo(() => makeFormStyles(colors, top), [colors, top]);
 }
