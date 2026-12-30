@@ -9,6 +9,7 @@ import { Button, column, Empty, Head, Loading, Screen, useRise } from '../../com
 import { Text } from '../../components/Type';
 import { API_BASE_URL } from '../../config/api';
 import { tradeIcon, tradeName } from '../../constants/trades';
+import { usePhoto } from '../../hooks/usePhoto';
 import { useTheme } from '../../hooks/useTheme';
 import { Alert } from '../../utils/alert';
 import { apiRequest } from '../../utils/api';
@@ -34,6 +35,7 @@ export default function GigDetailScreen() {
   const isOwnGig = mine === "true";
 
   const [gig, setGig] = useState<Gig | null>(null);
+  const { photo, onError } = usePhoto(gig?.image);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
 
@@ -101,8 +103,8 @@ export default function GigDetailScreen() {
       <ScrollView contentContainerStyle={column} showsVerticalScrollIndicator={false}>
         <BackButton />
         <Animated.View entering={rise(0)} style={styles.photoBox}>
-          {gig.image ? (
-            <Image source={{ uri: gig.image }} style={[styles.photo, { backgroundColor: colors.surface }]} contentFit="cover" transition={200} accessible accessibilityLabel={`Photo for ${gig.title}`} />
+          {photo ? (
+            <Image source={{ uri: photo }} onError={onError} style={[styles.photo, { backgroundColor: colors.surface }]} contentFit="cover" transition={200} accessible accessibilityLabel={`Photo for ${gig.title}`} />
           ) : (
             <View style={[styles.photo, styles.none, { backgroundColor: colors.surface }]}>
               <Ionicons name={tradeIcon(gig.category)} size={64} color={colors.primary} />

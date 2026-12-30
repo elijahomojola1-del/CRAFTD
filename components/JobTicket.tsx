@@ -5,6 +5,7 @@ import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { useStill } from '../hooks/useStill';
+import { usePhoto } from '../hooks/usePhoto';
 import { useTheme } from '../hooks/useTheme';
 import Press from './Press';
 import { AMBER, Holes, INK, INK_SOFT, PAPER } from './Ticket';
@@ -51,8 +52,9 @@ type Props = {
   children?: ReactNode;
 };
 
-export default function JobTicket({ index, title, who, date, photo, message, status, says, children }: Props) {
+export default function JobTicket({ index, title, who, date, photo: address, message, status, says, children }: Props) {
   const { colors, scheme } = useTheme();
+  const { photo, onError } = usePhoto(address);
   const still = useStill();
   const look = LOOKS[status] ?? LOOKS.cancelled;
   const paper = scheme === 'dark' ? PAPER : '#FFFFFF';
@@ -63,7 +65,7 @@ export default function JobTicket({ index, title, who, date, photo, message, sta
       style={styles.ticket}
     >
       <View style={[styles.paper, { backgroundColor: paper }]}>
-        {photo ? <Image source={{ uri: photo }} style={styles.photo} contentFit="cover" transition={200} accessible accessibilityLabel={`Photo for ${title}`} /> : null}
+        {photo ? <Image source={{ uri: photo }} onError={onError} style={styles.photo} contentFit="cover" transition={200} accessible accessibilityLabel={`Photo for ${title}`} /> : null}
         <View style={styles.words}>
           <View style={styles.left}>
             <Text style={styles.title}>{title}</Text>

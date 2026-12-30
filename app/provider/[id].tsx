@@ -93,6 +93,7 @@ export default function ProviderDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reportVisible, setReportVisible] = useState(false);
+  const [missing, setMissing] = useState<number[]>([]); // work photos that could not be loaded
   const [blocking, setBlocking] = useState(false);
 
   const fetchProvider = useCallback(async () => {
@@ -259,16 +260,17 @@ export default function ProviderDetailScreen() {
           {provider.bio ? <Text style={[styles.bio, { color: colors.text }]}>{provider.bio}</Text> : null}
         </Animated.View>
 
-        {provider.portfolio.length > 0 && (
+        {provider.portfolio.some((item) => !missing.includes(item.id)) && (
           <Animated.View entering={rise(2)} style={styles.section}>
             <Text style={[styles.heading, { color: colors.text }]} accessibilityRole="header">My work</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.stripIn}>
-              {provider.portfolio.map((item, index) => (
+              {provider.portfolio.filter((item) => !missing.includes(item.id)).map((item, index) => (
                 <Image
                   key={item.id}
                   accessible
                   accessibilityLabel={item.caption || `Photo ${index + 1} of work by ${provider.username}`}
                   source={{ uri: item.image }}
+                  onError={() => setMissing((ids) => [...ids, item.id])}
                   style={[styles.work, { backgroundColor: colors.surface }]}
                   contentFit="cover"
                   transition={200}

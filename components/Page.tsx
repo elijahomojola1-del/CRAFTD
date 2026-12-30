@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } f
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useStill } from '../hooks/useStill';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { usePhoto } from '../hooks/usePhoto';
 import { useTheme } from '../hooks/useTheme';
 import BackButton from './BackButton';
 import Press from './Press';
@@ -96,10 +97,11 @@ export function Empty({ icon, title, sub, action, onAction }: { icon: keyof type
 }
 
 /** A person's photo, or the first letter of their name. */
-export function Face({ name, photo, size = 52, label }: { name?: string; photo?: string | null; size?: number; label?: string }) {
+export function Face({ name, photo: address, size = 52, label }: { name?: string; photo?: string | null; size?: number; label?: string }) {
   const { colors } = useTheme();
+  const { photo, onError } = usePhoto(address);
   const round = { width: size, height: size, borderRadius: size / 2 };
-  if (photo) return <Image source={{ uri: photo }} style={[round, { backgroundColor: colors.surface }]} contentFit="cover" transition={200} accessible accessibilityLabel={label ?? `Photo of ${name ?? 'this person'}`} />;
+  if (photo) return <Image source={{ uri: photo }} onError={onError} style={[round, { backgroundColor: colors.surface }]} contentFit="cover" transition={200} accessible accessibilityLabel={label ?? `Photo of ${name ?? 'this person'}`} />;
   return (
     <View style={[round, styles.face]}>
       <Text style={{ color: INK, fontSize: size * 0.42, fontWeight: '700' }}>{name?.trim()[0]?.toUpperCase() || '?'}</Text>

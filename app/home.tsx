@@ -20,6 +20,7 @@ import { AMBER, Holes, INK } from "../components/Ticket";
 import { Text, TextInput } from "../components/Type";
 import { API_BASE_URL } from "../config/api";
 import { type Palette } from "../constants/theme";
+import { usePhoto } from "../hooks/usePhoto";
 import { useTheme } from "../hooks/useTheme";
 import { fetchWithTimeout } from '../utils/http';
 
@@ -37,6 +38,7 @@ export default function HomeScreen() {
   const [stats, setStats] = useState({ jobs_done: 0, reviews: 0 });
   const [statsLoading, setStatsLoading] = useState(true);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
+  const avatar = usePhoto(avatarUri);
   const [username, setUsername] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
   // Clients don't see the provider-only parts (stats, My Skills, My Requests).
@@ -216,8 +218,8 @@ export default function HomeScreen() {
 
         <Animated.View entering={rise(0)}>
           <Press accessibilityLabel="Open my profile" style={styles.greetingRow} onPress={() => router.push("/profile")}>
-            {avatarUri ? (
-              <Image source={{ uri: avatarUri }} style={styles.avatarCircle} accessible accessibilityLabel="Your profile photo" />
+            {avatar.photo ? (
+              <Image source={{ uri: avatar.photo }} onError={avatar.onError} style={styles.avatarCircle} accessible accessibilityLabel="Your profile photo" />
             ) : (
               <View style={[styles.avatarCircle, styles.avatarPlaceholder]}>
                 <Text style={styles.avatarInitial}>{username?.[0]?.toUpperCase() || "?"}</Text>
